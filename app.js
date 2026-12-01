@@ -4,7 +4,7 @@
    ============================================================ */
 
 // 👇 Sirf yahi ek jagah badalni hai: apna Google Apps Script Web App URL yahan paste karo
-const API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/AKfycbxzRefSjx08fVyZf6INZxmdA2g920R0atEMvFxSAsGD6-FSAwon2ex4U9sk6dTefzP5bA/exec";
 
 const POLL_MS = 15000;          // user page har 15 sec mein refresh
 const DEALER_POLL_MS = 8000;    // dealer panel har 8 sec mein
