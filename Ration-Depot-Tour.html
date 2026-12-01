@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000080">
+<title>Ration Depot App - Pura Tour (single file)</title>
+<style>
+:root{--saf:#FF9933;--green:#138808;--navy:#000080;--red:#d90429;--ink:#f4f6ff;--mut:#aab3d6;--card:#141a4a;--bg:#080b2a;--s:.7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#1b2380 0%,var(--bg) 60%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.stripe{display:flex;height:6px;flex:0 0 6px}.stripe i{flex:1}.stripe i:nth-child(1){background:var(--saf)}.stripe i:nth-child(2){background:#fff}.stripe i:nth-child(3){background:var(--green)}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px}
+header h1{font-size:.95rem;margin:0;flex:1;line-height:1.2}
+header small{display:block;color:var(--mut);font-weight:400;font-size:.7rem}
+.chakra{width:30px;height:30px;animation:spin 20s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#voiceBadge{font-size:.68rem;padding:4px 8px;border-radius:99px;background:#1d2566;color:var(--mut);white-space:nowrap;border:0;cursor:pointer;font-family:inherit}
+#voiceBadge.ok{background:#0f4d12;color:#bff0b9}#voiceBadge.bad{background:#6b3b00;color:#ffd9a0}
+.dots{display:flex;gap:5px;justify-content:center;padding:0 10px 5px;flex-wrap:wrap}
+.dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:#2b3490;cursor:pointer}
+.dots button.done{background:#6a74d6}.dots button.cur{background:var(--saf);transform:scale(1.5)}
+#progress{height:4px;background:#1b2370;flex:0 0 4px}#progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--saf),#fff,var(--green));transition:width .5s}
+#stageWrap{flex:1;min-height:0;position:relative;padding:4px 10px}
+#stage{width:100%;height:100%;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:18px}
+#sceneArea{flex:1 1 300px;max-width:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:sceneIn .6s ease both;min-width:0}
+#stage.solo #sceneArea{max-width:880px}
+@keyframes sceneIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.stitle{font-size:clamp(1.15rem,4vw,1.8rem);font-weight:800;text-align:center;margin:0}
+.stitle span{color:var(--saf)}
+.row{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.reveal{opacity:0;transform:translateY(16px) scale(.97);transition:opacity .6s,transform .6s}
+.reveal.on{opacity:1;transform:none}
+.box{background:var(--card);border:2px solid #2d38a3;border-radius:16px;padding:12px 14px;text-align:center;transition:.4s}
+.box.hi{border-color:var(--saf);box-shadow:0 0 22px rgba(255,153,51,.55);transform:scale(1.04)}
+/* ---------- phones (asli app iframe) ---------- */
+#phones{display:flex;gap:16px;align-items:flex-start;justify-content:center}
+.pw{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .3s}
+.plabel{font-size:.74rem;font-weight:800;color:var(--saf);letter-spacing:.02em;height:18px}
+.pbox{width:calc(360px * var(--s) + 12px);height:calc(700px * var(--s) + 12px);border:6px solid #0b0f33;border-radius:30px;overflow:hidden;background:#0b0f33;box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 2px #2a3290}
+.pscale{width:360px;height:700px;transform:scale(var(--s));transform-origin:0 0}
+.pscale iframe{width:360px;height:700px;border:0;background:#fdf8ee;display:block}
+.pw.off{position:fixed;left:-3000px;top:0;pointer-events:none}
+.pw.shake{animation:shake .45s infinite}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-7px) rotate(-1.5deg)}75%{transform:translateX(7px) rotate(1.5deg)}}
+.osnotif{position:absolute;left:10px;right:10px;top:-110px;background:rgba(30,30,40,.96);color:#fff;border-radius:14px;padding:9px 11px;font-size:.78rem;z-index:5;transition:top .6s cubic-bezier(.2,1.2,.4,1);box-shadow:0 6px 16px rgba(0,0,0,.5);text-align:left}
+.osnotif.on{top:46px}
+.osnotif b{display:block;margin-bottom:2px}
+.wave{position:absolute;right:-6px;top:60px;font-size:2rem;opacity:0;z-index:5}
+.wave.on{animation:ring 1s ease-in-out 3}
+@keyframes ring{0%,100%{transform:rotate(0);opacity:1}25%{transform:rotate(-20deg);opacity:1}75%{transform:rotate(20deg);opacity:1}}
+/* ---------- diagram pieces ---------- */
+.sheet{background:#fff;color:#111;border-radius:10px;overflow:hidden;font-size:.68rem;width:min(250px,88vw);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.sheet h4{margin:0;padding:6px 8px;color:#fff;font-size:.8rem}
+.sheet table{border-collapse:collapse;width:100%}.sheet td,.sheet th{border:1px solid #ddd;padding:3px 5px;text-align:left;white-space:nowrap}
+.sheet th{background:#f1f1f1}
+.flow{display:flex;align-items:center;justify-content:center;width:100%;flex-wrap:nowrap}
+.node{flex:0 0 auto;width:27%;min-width:92px;font-size:clamp(.7rem,2.6vw,.95rem)}
+.node .ic{font-size:2.2rem}
+.pipe{flex:1;height:6px;background:#2b3490;position:relative;border-radius:4px;min-width:20px}
+.pipe .pk{position:absolute;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--saf);left:0;opacity:0}
+.pipe.go .pk{animation:packet 1.4s linear infinite}
+@keyframes packet{0%{left:0;opacity:1}100%{left:calc(100% - 18px);opacity:1}}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;position:relative;padding:0 10px;border-bottom:3px solid #4b57c9}
+.bar{width:38px;height:0;background:linear-gradient(180deg,var(--saf),#e67e00);border-radius:8px 8px 0 0;transition:height 1.1s cubic-bezier(.2,1.2,.4,1);position:relative;font-weight:800;font-size:.8rem;text-align:center}
+.bar b{position:absolute;top:-22px;left:0;right:0}
+.bar.ign{background:repeating-linear-gradient(45deg,#d90429,#d90429 6px,#7a0016 6px,#7a0016 12px)}
+.bar.ign.cut{opacity:.45}
+.avgline{position:absolute;left:0;right:0;border-top:3px dashed var(--green);bottom:0;transition:bottom 1s;opacity:0}
+.avgline.on{opacity:1;bottom:96px}
+.avgline em{position:absolute;right:0;top:-24px;font-style:normal;background:var(--green);padding:1px 8px;border-radius:8px;font-size:.75rem;font-weight:800}
+.hint2{color:var(--mut);font-size:.85rem;text-align:center}
+.mini{font-size:.78rem}
+.lock{font-size:3.6rem;animation:float 2.2s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}
+.stepck{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid #2d38a3;border-radius:14px;padding:9px 14px;width:100%;max-width:520px;font-weight:700;font-size:.95rem}
+.stepck .tick{width:28px;height:28px;border-radius:50%;border:3px solid #4b57c9;display:flex;align-items:center;justify-content:center;flex:0 0 28px;transition:.4s}
+.stepck.on .tick{background:var(--green);border-color:#7dff6a}.stepck.on .tick:after{content:"✓";color:#fff;font-weight:900}
+.jai{font-size:clamp(2rem,10vw,4rem);font-weight:900;background:linear-gradient(90deg,var(--saf),#fff,#6dff5c);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pulse2 1.6s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.08)}}
+.confetti{position:fixed;top:-20px;font-size:1.3rem;pointer-events:none;animation:fall linear forwards;z-index:30}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+.clock{width:120px;height:120px;border-radius:50%;background:#fff;border:6px solid var(--navy);position:relative;box-shadow:0 8px 20px rgba(0,0,0,.4);margin:auto}
+.clock i{position:absolute;left:50%;bottom:50%;transform-origin:bottom center;background:#111;border-radius:4px}
+.clock .hm{width:5px;height:34px;margin-left:-2.5px;transition:transform 1.6s}.clock .mm{width:3px;height:48px;margin-left:-1.5px;background:var(--red);transition:transform 1.6s}
+.shutter{width:140px;height:90px;background:#222;border:4px solid #000;border-radius:10px;overflow:hidden;position:relative;margin:auto}
+.shutter:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#666 0 8px,#444 8px 10px);transform:translateY(-100%);transition:transform 1.6s}
+.shutter.shut:after{transform:none}
+.shutter span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.2rem}
+/* ---------- caption / controls ---------- */
+#caption{min-height:64px;max-width:900px;width:100%;margin:0 auto;padding:6px 14px;text-align:center;font-size:clamp(.98rem,3.4vw,1.28rem);font-weight:600;line-height:1.5}
+#caption span{background:linear-gradient(transparent 62%,rgba(255,153,51,.45) 62%)}
+#voicePanel{display:none;max-width:560px;margin:0 auto 4px;padding:8px 10px;border-radius:14px;background:#10164a;border:1px solid #2d38a3;font-size:.8rem;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+#voicePanel.open{display:flex}
+#voicePanel select{max-width:100%;padding:8px;border-radius:10px;background:#1a2166;color:#fff;border:1px solid #3a45b8;font-size:.85rem}
+#controls{display:flex;gap:7px;justify-content:center;align-items:center;padding:4px 8px calc(8px + env(safe-area-inset-bottom));flex-wrap:wrap}
+.cbtn{min-width:44px;min-height:44px;border-radius:13px;border:2px solid #3a45b8;background:#161d57;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;font-family:inherit;padding:0 12px}
+.cbtn.main{background:var(--green);border-color:#0b5d04;min-width:116px;font-size:1rem}
+.cbtn.on{background:var(--saf);color:#000;border-color:#c46b00}
+.cbtn:active{transform:scale(.95)}
+#startOverlay{position:fixed;inset:0;z-index:50;background:radial-gradient(900px 600px at 50% 30%,#1b2380,#05071d);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:14px;overflow:auto}
+#startOverlay.gone{display:none}
+#startOverlay h2{font-size:clamp(1.6rem,7vw,2.8rem);margin:0}
+#startOverlay p{margin:0;color:var(--mut);max-width:540px}
+.startbtn{font-size:1.4rem;font-weight:900;padding:16px 34px;border-radius:999px;border:3px solid #0b5d04;background:linear-gradient(180deg,#1aa30b,#0f7a05);color:#fff;cursor:pointer;animation:pulse 1.6s infinite;font-family:inherit}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,163,11,.7)}100%{box-shadow:0 0 0 22px rgba(26,163,11,0)}}
+.flagbig{width:150px;height:100px;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:wave 3s ease-in-out infinite}
+.flagbig div{flex:1}.flagbig .s{background:var(--saf)}.flagbig .w{background:#fff;display:flex;align-items:center;justify-content:center}.flagbig .g{background:var(--green)}
+@keyframes wave{0%,100%{transform:rotate(-3deg) skewY(-2deg)}50%{transform:rotate(3deg) skewY(2deg)}}
+@media (max-width:820px){#stage{gap:8px}}
+@media (max-width:430px){#controls{gap:5px}.cbtn{min-width:40px;padding:0 8px}.cbtn.main{min-width:92px}header h1{font-size:.85rem}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (max-height:480px){.dots{display:none}header small{display:none}#caption{min-height:44px;font-size:.95rem;padding:2px 10px}#controls{padding-bottom:4px}.cbtn{min-height:38px}}
+</style>
+</head>
+<body>
+
+<div class="stripe"><i></i><i></i><i></i></div>
+<header>
+  <svg class="chakra" viewBox="0 0 100 100" id="hdrChakra" aria-hidden="true"></svg>
+  <h1>🇮🇳 Ration Depot App — Pura Tour<small>Serving by Vikas, S/o Kamlesh Kumar to Nation</small></h1>
+  <button id="voiceBadge" type="button">🔊 awaaz…</button>
+</header>
+<div class="dots" id="dots"></div>
+<div id="progress"><i id="progBar"></i></div>
+
+<div id="stageWrap">
+  <div id="stage">
+    <div id="sceneArea"></div>
+    <div id="phones"></div>
+  </div>
+</div>
+
+<div id="caption"></div>
+<div id="voicePanel">
+  <span>🎙️ Awaaz chuno:</span><select id="voiceSel"></select>
+  <button class="cbtn" id="voiceTest" type="button" style="min-height:38px">▶ Test</button>
+  <div class="hint2" style="width:100%">Awaaz na aaye? <b>Phone Settings → System → Languages → Text-to-speech output</b> → Google engine ⚙️ → <b>Install voice data → Hindi (India)</b> → download. Phir Chrome band karke dobara kholo. (Desktop: Chrome “Google हिन्दी”, Edge “Swara/Madhur Natural”.)</div>
+</div>
+<div id="controls">
+  <button class="cbtn" id="bPrevS" title="Pichhla scene">⏮</button>
+  <button class="cbtn" id="bPrevL" title="Pichhli line">◀</button>
+  <button class="cbtn main" id="bPlay">⏸ Pause</button>
+  <button class="cbtn" id="bNextL" title="Agli line">▶</button>
+  <button class="cbtn" id="bNextS" title="Agla scene">⏭</button>
+  <button class="cbtn" id="bRate" title="Speed">1x</button>
+  <button class="cbtn" id="bMute" title="Awaaz on/off">🔊</button>
+</div>
+
+<div id="startOverlay">
+  <div class="flagbig"><div class="s"></div><div class="w"><svg class="chakra" viewBox="0 0 100 100" id="ovChakra" style="width:34px;height:34px"></svg></div><div class="g"></div></div>
+  <h2>Ration Depot Token App<br><span style="color:var(--saf)">Pura Tour</span></h2>
+  <p>Isme <b>asli app</b> chalti dikhegi — jo screens aap dekhoge wahi real app ke hain. Har feature Hindi awaaz aur animation ke saath. Phone ki volume on rakho.</p>
+  <button class="startbtn" id="startBtn">▶ Tour Shuru Karo</button>
+  <p class="mini" id="startNote"></p>
+</div>
+
+<script>window.DEMO_HTML="<!DOCTYPE html>\n<html lang=\"hi\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta name=\"theme-color\" content=\"#FF9933\">\n<title>Ration Depot Token (Tour Demo)<\/title>\n<style>\n/* Ration Depot Token — Tiranga theme | Serving by Vikas, S/o Kamlesh Kumar */\n:root{\n  --saf:#FF9933; --saf-d:#e67e00; --green:#138808; --navy:#000080;\n  --bg:#fdf8ee; --card:#ffffff; --ink:#1b1b2f; --mut:#5d6070; --line:#e6e0d0;\n  --red:#d90429; --amber:#ffb703;\n  --r:16px;\n}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml{font-size:16px}\nbody{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,\"Noto Sans Devanagari\",sans-serif;line-height:1.45;padding-bottom:env(safe-area-inset-bottom)}\n.hidden{display:none!important}\n.center{text-align:center}\na{color:var(--navy)}\ncode{background:#f3ecd9;padding:1px 5px;border-radius:5px}\n\n/* ---- Flag header ---- */\n.flag{position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.15)}\n.band{display:flex;align-items:center;justify-content:center}\n.band.saffron{background:var(--saf);color:var(--navy);font-weight:700;font-size:.85rem;padding:5px 10px}\n.band.white{background:#fff;padding:6px 10px;gap:10px;justify-content:space-between}\n.band.green{background:var(--green);height:8px}\n.band.slim{height:8px;padding:0}\n.titles{text-align:center;flex:1;min-width:0}\n.titles h1{margin:0;font-size:1.2rem;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.titles p{margin:0;font-size:.75rem;color:var(--mut)}\n.chakra{width:38px;height:38px;flex:0 0 38px;display:inline-block}\n.chakra svg{width:100%;height:100%;animation:spin 24s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n\nmain{max-width:560px;margin:0 auto;padding:12px 12px 4px}\n.card{background:var(--card);border-radius:var(--r);padding:14px;margin:0 0 12px;box-shadow:0 1px 4px rgba(0,0,0,.08);border:1px solid var(--line)}\n.card h2{margin:0 0 10px;font-size:1.1rem;color:var(--navy)}\n.warn{background:#fff6d6;border-color:#f0d36a}\n.times{margin-top:8px;font-weight:700;color:#000080;font-size:.95rem}\n.hint{font-size:.85rem;color:var(--mut);margin:8px 0 0}\n\n/* ---- Status ---- */\n.status{border-left:10px solid var(--mut)}\n.status .badge{font-size:1.6rem;font-weight:800}\n.status-text{font-size:1rem;margin-top:2px}\n.status.open{border-left-color:var(--green);background:#e9f8e7}\n.status.open .badge{color:var(--green)}\n.status.paused{border-left-color:var(--saf);background:#fff1dc}\n.status.paused .badge{color:var(--saf-d)}\n.status.closed{border-left-color:var(--red);background:#fde8ea}\n.status.closed .badge{color:var(--red)}\n.reason{margin-top:10px;padding:10px 12px;background:#fff;border:2px dashed var(--saf-d);border-radius:12px;font-weight:700;font-size:1.05rem}\n\n/* ---- Items ---- */\n.items{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}\n.items li{padding:8px 12px;border-radius:999px;font-weight:600;font-size:.95rem}\n.items li.ok{background:#e1f5df;color:#0d5c05;border:1px solid #9fd89a}\n.items li.no{background:#f4f4f4;color:#888;border:1px solid #ddd;text-decoration:line-through}\n.items li.empty{background:none;border:none;color:var(--mut);text-decoration:none;font-weight:400}\n\n/* ---- Live stats ---- */\n.live{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}\n.stat span{display:block;font-size:.72rem;color:var(--mut)}\n.stat b{font-size:1.6rem;color:var(--navy)}\n\n/* ---- My token cards ---- */\n.tcard{background:#fff;border:2px solid var(--navy);border-radius:var(--r);padding:14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,128,.15)}\n.tcard.serving{border-color:var(--green);animation:glow 1s ease-in-out infinite alternate}\n.tcard.done,.tcard.skipped,.tcard.cancelled{opacity:.8;border-color:#999}\n@keyframes glow{from{box-shadow:0 0 0 0 rgba(19,136,8,.6)}to{box-shadow:0 0 0 10px rgba(19,136,8,0)}}\n.thead{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.tnum{font-size:3.4rem;font-weight:900;color:var(--navy);line-height:1}\n.tnum small{font-size:1rem;color:var(--mut);font-weight:600}\n.tmeta{font-size:.85rem;color:var(--mut)}\n.tstate{font-size:1.15rem;font-weight:800;margin:8px 0 2px}\n.tstate.serving{color:var(--green)}\n.eta{font-size:1.05rem;margin:2px 0}\n.eta b{color:var(--saf-d)}\n.pill{display:inline-block;background:var(--saf);color:var(--navy);font-weight:800;font-size:.75rem;padding:3px 9px;border-radius:999px}\n.trow{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}\n.trow label{font-size:.8rem;color:var(--mut)}\n.trow select{padding:8px;border-radius:10px;border:1px solid var(--line);font-size:.95rem}\n\n/* ---- Forms ---- */\n.field{display:block;margin:0 0 12px}\n.field span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}\ninput[type=text],input[type=password],input[type=time],select{width:100%;font-size:1.1rem;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}\ninput:focus,select:focus{outline:none;border-color:var(--saf)}\n#last4Input{letter-spacing:.4em;font-size:1.5rem;text-align:center;font-weight:700}\n.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}\n.seg input{position:absolute;opacity:0;pointer-events:none}\n.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;padding:8px;border:2px solid var(--line);border-radius:12px;font-weight:700;font-size:.92rem;background:#fff}\n.seg input:checked+span{background:var(--saf);border-color:var(--saf-d);color:var(--navy)}\n.msg{padding:10px 12px;border-radius:12px;font-weight:600;margin:0 0 10px}\n.msg.err{background:#fde8ea;color:#8a0019}\n.msg.ok{background:#e1f5df;color:#0d5c05}\n\n/* ---- Buttons ---- */\n.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:10px 16px;font-size:1rem;font-weight:800;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);cursor:pointer;font-family:inherit}\n.btn:active{transform:scale(.97)}\n.btn.big{width:100%;min-height:58px;font-size:1.2rem}\n.btn.primary{background:var(--green);border-color:#0b5d04;color:#fff}\n.btn.ghost{width:100%;background:#fff}\n.btn.danger{background:var(--red);border-color:#8a0019;color:#fff;width:100%}\n.btn:disabled{opacity:.5;cursor:not-allowed}\n.btn.warnbtn{background:#fff3cf;border-color:#c99100}\n.btn.wide{width:100%;margin-bottom:12px}\n\n/* ---- Alert banner (flashing) ---- */\n.alert-banner{position:fixed;left:0;right:0;top:0;z-index:999;padding:18px 14px calc(18px + 0px);text-align:center;animation:flash .7s steps(1) infinite;box-shadow:0 6px 20px rgba(0,0,0,.4)}\n.alert-title{font-size:1.5rem;font-weight:900}\n.alert-msg{font-size:1.1rem;margin:6px 0 12px;font-weight:600}\n@keyframes flash{0%,100%{background:#d90429;color:#fff}50%{background:#ffd60a;color:#000}}\n@media (prefers-reduced-motion:reduce){\n  .alert-banner{animation:none;background:#d90429;color:#fff}\n  .chakra svg,.tcard.serving{animation:none}\n}\n\n/* ---- Dealer ---- */\n.dstat .sess{font-size:.8rem;color:var(--mut);margin-bottom:8px}\n.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}\n.grid3 span{display:block;font-size:.72rem;color:var(--mut)}\n.grid3 b{font-size:1.5rem;color:var(--navy)}\n.next-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:200px;margin:0 0 12px;border:4px solid #0b5d04;border-radius:24px;background:linear-gradient(180deg,#1aa30b,#0f7a05);color:#fff;font-size:2.3rem;font-weight:900;letter-spacing:.02em;box-shadow:0 8px 0 #0b5d04,0 12px 22px rgba(0,0,0,.25);cursor:pointer;font-family:inherit}\n.next-btn:active{transform:translateY(6px);box-shadow:0 2px 0 #0b5d04}\n.next-btn small{font-size:1rem;font-weight:700;opacity:.95}\n.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}\n.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}\n.btn.st{padding:10px 4px;font-size:.95rem}\n.btn.st.active.open{background:var(--green);color:#fff;border-color:#0b5d04}\n.btn.st.active.paused{background:var(--saf);color:var(--navy);border-color:var(--saf-d)}\n.btn.st.active.closed{background:var(--red);color:#fff;border-color:#8a0019}\n.chips{display:flex;flex-wrap:wrap;gap:8px}\n.chip{border:1px solid var(--saf-d);background:#fff7e8;border-radius:999px;padding:8px 12px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit}\n.irow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}\n.irow span{flex:1;font-weight:700}\n.tog{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-weight:800;cursor:pointer;min-height:44px;font-family:inherit}\n.tog.on{background:#e1f5df;border-color:#7fc97a;color:#0d5c05}\n.tog.off{background:#f1f1f1;color:#777}\n.del{border:none;background:none;font-size:1.3rem;cursor:pointer;min-width:44px;min-height:44px}\n.additem{display:flex;gap:8px;margin-top:10px}\n.additem input{flex:1}\n.qrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}\n.qno{font-weight:900;font-size:1.2rem;color:var(--navy);min-width:52px}\n.qinfo{flex:1;font-size:.9rem}\n.qinfo small{color:var(--mut)}\n.danger-zone{border-color:#e9a3ad;background:#fff6f7}\n.busy .btn,.busy .next-btn,.busy .tog,.busy .chip{pointer-events:none;opacity:.6}\n\n/* ---- Footer / toast ---- */\n.foot{margin-top:18px;text-align:center;padding-bottom:20px}\n.foot p{margin:8px 12px 0;font-size:.9rem;color:var(--navy)}\n.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92vw;background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:1000;box-shadow:0 4px 16px rgba(0,0,0,.35);text-align:center}\n.toast.err{background:#a0001a}\n.toast.ok{background:#0d5c05}\n\n@media (min-width:600px){\n  .titles h1{font-size:1.5rem}\n}\n\n<\/style>\n<\/head>\n<body>\n\n<\!-- 🇮🇳 Tiranga header -->\n<header class=\"flag\">\n  <div class=\"band saffron\">🇮🇳 Jai Hind • Seva mein hazir<\/div>\n  <div class=\"band white\">\n    <span class=\"chakra\" data-chakra><\/span>\n    <div class=\"titles\">\n      <h1 id=\"depotName\">Ration Depot<\/h1>\n      <p>Token &amp; Queue — ghar baithe apni baari dekho<\/p>\n    <\/div>\n    <span class=\"chakra\" data-chakra><\/span>\n  <\/div>\n  <div class=\"band green\"><\/div>\n<\/header>\n\n<\!-- Flashing alert banner -->\n<div id=\"alertBanner\" class=\"alert-banner hidden\" role=\"alert\" aria-live=\"assertive\">\n  <div id=\"alertTitle\" class=\"alert-title\"><\/div>\n  <div id=\"alertMsg\" class=\"alert-msg\"><\/div>\n  <button id=\"alertDismiss\" class=\"btn\" type=\"button\">✔ Theek hai, band karo<\/button>\n<\/div>\n\n<\!-- ================= USER VIEW ================= -->\n<main id=\"viewUser\">\n\n  <section id=\"apiWarn\" class=\"card warn hidden\">\n    ⚠️ <b>API_URL set nahi hai.<\/b> app.js ke upar <code>API_URL<\/code> mein apna Google Apps Script Web App URL daalo.\n  <\/section>\n  <section id=\"netWarn\" class=\"card warn hidden\"><\/section>\n\n  <section id=\"statusCard\" class=\"card status\">\n    <div id=\"statusBadge\" class=\"badge\">Load ho raha hai…<\/div>\n    <div id=\"statusText\" class=\"status-text\"><\/div>\n    <div id=\"statusReason\" class=\"reason hidden\"><\/div>\n    <div id=\"statusTimes\" class=\"times hidden\"><\/div>\n  <\/section>\n\n  <section class=\"card\">\n    <h2>🛒 Aaj ka Ration<\/h2>\n    <ul id=\"itemsList\" class=\"items\"><\/ul>\n  <\/section>\n\n  <section class=\"card live\">\n    <div class=\"stat\"><span>Abhi chal raha token<\/span><b id=\"nowServing\">–<\/b><\/div>\n    <div class=\"stat\"><span>Intezaar mein<\/span><b id=\"waitCount\">–<\/b><\/div>\n    <div class=\"stat\"><span>Ek token ka time<\/span><b id=\"avgTime\">–<\/b><\/div>\n  <\/section>\n\n  <section id=\"myTokens\"><\/section>\n\n  <section id=\"bookCard\" class=\"card\">\n    <h2>🎫 Token Lo<\/h2>\n    <p id=\"bookBlock\" class=\"msg err hidden\"><\/p>\n    <form id=\"bookForm\" autocomplete=\"off\" novalidate>\n      <div class=\"seg\" role=\"radiogroup\" aria-label=\"Kiske liye token\">\n        <label><input type=\"radio\" name=\"who\" value=\"KHUD\" checked><span>👤 Khud ke liye<\/span><\/label>\n        <label><input type=\"radio\" name=\"who\" value=\"PADOSI\"><span>🧓 Padosi / Bujurg ke liye<\/span><\/label>\n      <\/div>\n\n      <label class=\"field\">\n        <span id=\"nameLabel\">Aapka naam (optional)<\/span>\n        <input id=\"nameInput\" type=\"text\" maxlength=\"30\" placeholder=\"Jaise: Ramesh\">\n      <\/label>\n\n      <label class=\"field\">\n        <span id=\"last4Label\">Ration Card / Aadhaar ke aakhri 4 ank *<\/span>\n        <input id=\"last4Input\" type=\"text\" inputmode=\"numeric\" pattern=\"[0-9]*\" maxlength=\"4\" placeholder=\"1234\" required>\n      <\/label>\n\n      <label class=\"field\">\n        <span>Kitne minute pehle alert chahiye? (aane-jaane ka time)<\/span>\n        <select id=\"bufferSelect\">\n          <option value=\"5\">5 minute<\/option>\n          <option value=\"10\" selected>10 minute<\/option>\n          <option value=\"15\">15 minute<\/option>\n          <option value=\"20\">20 minute<\/option>\n          <option value=\"30\">30 minute<\/option>\n        <\/select>\n      <\/label>\n\n      <p id=\"formMsg\" class=\"msg hidden\"><\/p>\n      <button id=\"bookBtn\" class=\"btn primary big\" type=\"submit\">🎫 Token Lelo<\/button>\n    <\/form>\n  <\/section>\n\n  <section class=\"card\">\n    <button id=\"testAlertBtn\" class=\"btn ghost\" type=\"button\">🔔 Test Sound / Alert<\/button>\n    <p class=\"hint\">Token lene ke baad is page ko khula rakho (screen on). Awaaz, vibration aur notification isi page se aate hain. Ek baar “Test” dabakar check kar lo.<\/p>\n  <\/section>\n<\/main>\n\n<\!-- ================= DEALER VIEW ================= -->\n<main id=\"viewDealer\" class=\"hidden\">\n\n  <section id=\"dLoginCard\" class=\"card\">\n    <h2>🔐 Dealer Login<\/h2>\n    <form id=\"dLoginForm\" autocomplete=\"off\">\n      <label class=\"field\"><span>Dealer ID<\/span><input id=\"dId\" type=\"text\" autocapitalize=\"off\" autocomplete=\"username\"><\/label>\n      <label class=\"field\"><span>Password<\/span><input id=\"dPass\" type=\"password\" autocomplete=\"current-password\"><\/label>\n      <p id=\"dLoginMsg\" class=\"msg err hidden\"><\/p>\n      <button class=\"btn primary big\" type=\"submit\">Login<\/button>\n    <\/form>\n  <\/section>\n\n  <section id=\"dPanel\" class=\"hidden\">\n    <div class=\"card dstat\">\n      <div class=\"sess\" id=\"dSessionInfo\"><\/div>\n      <div class=\"grid3\">\n        <div><span>Abhi<\/span><b id=\"dServing\">–<\/b><\/div>\n        <div><span>Intezaar<\/span><b id=\"dWaiting\">–<\/b><\/div>\n        <div><span>Avg/token<\/span><b id=\"dAvg\">–<\/b><\/div>\n        <div><span>Ho gaye<\/span><b id=\"dDone\">–<\/b><\/div>\n        <div><span>Skip<\/span><b id=\"dSkipped\">–<\/b><\/div>\n        <div><span>Carryover<\/span><b id=\"dCarry\">–<\/b><\/div>\n      <\/div>\n    <\/div>\n\n    <button id=\"nextBtn\" class=\"next-btn\" type=\"button\">NEXT TOKEN ➜<small id=\"nextHint\"><\/small><\/button>\n\n    <button id=\"skipBtn\" class=\"btn warnbtn wide\" type=\"button\">⏭ Skip (abhi wala token)<\/button>\n\n    <section class=\"card\">\n      <h2>⏭ Skipped — wapas bulao<\/h2>\n      <p class=\"hint\">Jab koi aaye to “Wapas bulao” dabao (ya woh khud “Main aa gaya” dabayega). Token number wahi rehta hai, isliye number chhota ho to woh queue mein sabse pehle aata hai.<\/p>\n      <div id=\"dSkipList\"><\/div>\n    <\/section>\n\n    <section class=\"card\">\n      <h2>🚦 Depot Status<\/h2>\n      <div class=\"row3\">\n        <button id=\"stOpen\" class=\"btn st open\" type=\"button\" data-status=\"OPEN\">🟢 OPEN<\/button>\n        <button id=\"stPaused\" class=\"btn st paused\" type=\"button\" data-status=\"PAUSED\">🟠 PAUSE<\/button>\n        <button id=\"stClosed\" class=\"btn st closed\" type=\"button\" data-status=\"CLOSED\">🔴 CLOSED<\/button>\n      <\/div>\n      <label class=\"field\">\n        <span>Karan (PAUSE ke liye zaroori — sabko dikhega)<\/span>\n        <input id=\"reasonInput\" type=\"text\" maxlength=\"80\" placeholder=\"Jaise: Light chali gayi\">\n      <\/label>\n      <div class=\"chips\">\n        <button type=\"button\" class=\"chip\" data-reason=\"Light chali gayi (power cut)\">💡 Light chali gayi<\/button>\n        <button type=\"button\" class=\"chip\" data-reason=\"Chai / khana break\">🍵 Break<\/button>\n        <button type=\"button\" class=\"chip\" data-reason=\"Maal utar raha hai\">🚚 Maal aa raha hai<\/button>\n        <button type=\"button\" class=\"chip\" data-reason=\"Machine / net ki dikkat\">📶 Machine/Net<\/button>\n      <\/div>\n    <\/section>\n\n    <section class=\"card\">\n      <h2>⏰ Depot Time (roz apne aap)<\/h2>\n      <div class=\"row2\">\n        <label class=\"field\"><span>Khulne ka time<\/span><input id=\"openTimeInput\" type=\"time\"><\/label>\n        <label class=\"field\"><span>Band hone ka time<\/span><input id=\"closeTimeInput\" type=\"time\"><\/label>\n      <\/div>\n      <button id=\"saveTimesBtn\" class=\"btn primary big\" type=\"button\">💾 Time Save Karo<\/button>\n      <p class=\"hint\">Is time par depot apne aap <b>OPEN<\/b> aur <b>CLOSED<\/b> hoga. Band hote hi bache tokens Carryover ban jate hain, aur khulte hi naya din shuru hota hai. Khali chhodo to auto band. Har 5 minute mein check hota hai, isliye 1-5 minute ka farak ho sakta hai.<\/p>\n    <\/section>\n\n    <section class=\"card\">\n      <h2>🛒 Ration Items<\/h2>\n      <div id=\"dItems\"><\/div>\n      <div class=\"additem\">\n        <input id=\"itemName\" type=\"text\" maxlength=\"24\" placeholder=\"Naya item (jaise: Dal)\">\n        <button id=\"addItemBtn\" class=\"btn\" type=\"button\">➕ Jodo<\/button>\n      <\/div>\n    <\/section>\n\n    <section class=\"card\">\n      <h2>📋 Queue (agle 80)<\/h2>\n      <div id=\"dQueue\"><\/div>\n    <\/section>\n\n    <section class=\"card danger-zone\">\n      <h2>🌅 Naya Din<\/h2>\n      <p class=\"hint\">Depot CLOSED hote hi (ya CLOSE_TIME par apne aap) bache hue sab tokens Carryover ho jate hain. Naye din ki subah yahan dabao — woh sabse aage <b>Priority Carryover<\/b> ban jayenge, naye token unke baad.<\/p>\n      <button id=\"newDayBtn\" class=\"btn danger\" type=\"button\">🌅 New Day Reset<\/button>\n    <\/section>\n\n    <button id=\"dLogout\" class=\"btn ghost\" type=\"button\">Logout<\/button>\n  <\/section>\n\n  <p class=\"center\"><a href=\"#\" id=\"backUser\">← User page par jao<\/a><\/p>\n<\/main>\n\n<footer class=\"foot\">\n  <div class=\"band saffron slim\"><\/div><div class=\"band white slim\"><\/div><div class=\"band green slim\"><\/div>\n  <p>🇮🇳 Serving by <b>Vikas, S/o Kamlesh Kumar<\/b> to Nation<\/p>\n  <p><a id=\"dealerLink\" href=\"#dealer\">🔐 Dealer Login<\/a><\/p>\n<\/footer>\n\n<div id=\"toast\" class=\"toast hidden\" role=\"status\"><\/div>\n\n<style>\n.tour-tap{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,153,51,.55);border:3px solid #FF9933;z-index:2000;pointer-events:none;animation:tap .7s ease-out forwards}\n@keyframes tap{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}\n.tour-focus{outline:4px solid #FF9933!important;outline-offset:2px;border-color:#FF9933!important}\n<\/style>\n<script>\n/* ===== TOUR DEMO SHIM: asli app.js ko parent (tour.html) ke mock server se jodta hai ===== */\n(function(){\n  try{Object.defineProperty(Navigator.prototype,'serviceWorker',{get:function(){return {register:function(){return Promise.reject(new Error('demo'));}};},configurable:true});}catch(e){}\n  try{Object.defineProperty(Navigator.prototype,'wakeLock',{get:function(){return {request:function(){return Promise.reject(new Error('demo'));}};},configurable:true});}catch(e){}\n  window.Notification={permission:'denied',requestPermission:function(){return Promise.resolve('denied');}};\n  try{navigator.vibrate=function(){return true;};}catch(e){}\n  window.confirm=function(){return true;};\n  var pend={},nid=0;\n  window.fetch=function(url,opt){return new Promise(function(res){var id=++nid;pend[id]=res;\n    parent.postMessage({tourApi:1,id:id,method:(opt&&opt.method)||'GET',url:String(url),body:(opt&&opt.body)||null},'*');});};\n  window.addEventListener('message',function(e){var d=e.data||{};\n    if(d.tourApiRes&&pend[d.id]){var r=pend[d.id];delete pend[d.id];r({text:function(){return Promise.resolve(JSON.stringify(d.data));}});}});\n})();\n<\/script>\n<script>\n/* ============================================================\n   Ration Depot Token & Queue — app.js\n   Serving by Vikas, S/o Kamlesh Kumar\n   ============================================================ */\n\n// 👇 Sirf yahi ek jagah badalni hai: apna Google Apps Script Web App URL yahan paste karo\nconst API_URL = \"https://demo.local/api\"; // DEMO COPY (tour ke liye) - asli app.js alag hai\n\nconst POLL_MS = 15000;          // user page har 15 sec mein refresh\nconst DEALER_POLL_MS = 8000;    // dealer panel har 8 sec mein\nconst MAX_TOKENS = 5;           // ek phone se max token\nconst TERMINAL = ['DONE', 'CANCELLED'];\nconst LS = { tokens: 'rdt_tokens', prefs: 'rdt_prefs', alerted: 'rdt_alerted' };\n\n/* ---------- tiny helpers ---------- */\nconst $ = (id) => document.getElementById(id);\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nfunction lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }\nfunction lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }\nfunction apiReady() { return typeof API_URL === 'string' && /^https:\\/\\//.test(API_URL); }\nfunction fmtClock(hm) {\n  const p = String(hm || '').split(':'); if (p.length < 2) return '';\n  const h = Number(p[0]);\n  return (h % 12 || 12) + ':' + p[1] + ' ' + (h >= 12 ? 'PM' : 'AM');\n}\nfunction fmtEta(sec) {\n  if (sec <= 0) return 'bas ab — aapki baari aane wali hai';\n  const m = Math.ceil(sec / 60);\n  if (m < 60) return 'lagbhag ' + m + ' min';\n  return 'lagbhag ' + Math.floor(m / 60) + ' ghanta' + (m % 60 ? ' ' + (m % 60) + ' min' : '');\n}\nlet toastTimer = null;\nfunction toast(msg, ok) {\n  const t = $('toast');\n  t.textContent = msg;\n  t.className = 'toast ' + (ok === false ? 'err' : ok === true ? 'ok' : '');\n  clearTimeout(toastTimer);\n  toastTimer = setTimeout(() => t.classList.add('hidden'), 3500);\n}\n\n/* ---------- network ---------- */\nasync function fetchJson(url, opt) {\n  const ctl = new AbortController();\n  const to = setTimeout(() => ctl.abort(), 25000);\n  try {\n    const r = await fetch(url, Object.assign({ signal: ctl.signal, redirect: 'follow' }, opt));\n    return JSON.parse(await r.text());\n  } catch (e) {\n    return { ok: false, net: true, msg: 'Internet ya server se connect nahi ho paya. Thodi der baad dobara try karo.' };\n  } finally { clearTimeout(to); }\n}\nfunction apiGet(params) {\n  const q = new URLSearchParams(params); q.set('t', Date.now());\n  return fetchJson(API_URL + '?' + q.toString(), { method: 'GET' });\n}\nfunction apiPost(body) {\n  // text/plain => \"simple request\", CORS preflight nahi lagta (Apps Script ke liye zaroori)\n  return fetchJson(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });\n}\n\n/* ---------- Ashoka Chakra ---------- */\n(function drawChakra() {\n  let s = '<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"#000080\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#000080\"/>';\n  for (let i = 0; i < 24; i++) s += '<line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"8\" stroke=\"#000080\" stroke-width=\"2\" transform=\"rotate(' + (i * 15) + ' 50 50)\"/>';\n  s += '<\/svg>';\n  document.querySelectorAll('[data-chakra]').forEach((el) => { el.innerHTML = s; });\n})();\n\n/* ============================================================\n   ALERT SYSTEM  (Web Audio chime + vibrate + notification + banner)\n   ============================================================ */\nlet audioCtx = null, alarmTimer = null, swReg = null, wakeLock = null;\n\nfunction unlockAudio() {\n  try {\n    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();\n    if (audioCtx.state === 'suspended') audioCtx.resume();\n  } catch (e) {}\n}\ndocument.addEventListener('pointerdown', unlockAudio, { passive: true });\n\nfunction playChime() {\n  unlockAudio();\n  if (!audioCtx) return;\n  const t0 = audioCtx.currentTime;\n  [[784, 0], [988, 0.22], [1175, 0.44], [1568, 0.7]].forEach(([f, d]) => {\n    const o = audioCtx.createOscillator(), g = audioCtx.createGain();\n    o.type = 'sine'; o.frequency.value = f;\n    o.connect(g); g.connect(audioCtx.destination);\n    const s = t0 + d;\n    g.gain.setValueAtTime(0.0001, s);\n    g.gain.exponentialRampToValueAtTime(0.6, s + 0.03);\n    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.65);\n    o.start(s); o.stop(s + 0.7);\n  });\n}\nfunction vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }\n\nfunction stopAlarm() {\n  if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }\n  vibrate(0);\n}\nfunction startAlarm() {\n  stopAlarm();\n  let n = 0;\n  const go = () => { playChime(); vibrate([400, 150, 400, 150, 700]); if (++n >= 6) stopAlarm(); };\n  go();\n  alarmTimer = setInterval(go, 2800);\n}\nfunction askNotifPermission() {\n  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}\n}\nasync function showNotification(title, body) {\n  try {\n    if (!('Notification' in window) || Notification.permission !== 'granted') return;\n    const opts = { body, tag: 'rdt-alert', requireInteraction: true, vibrate: [300, 150, 300] };\n    if (swReg) await swReg.showNotification(title, opts); else new Notification(title, opts);\n  } catch (e) {\n    try { new Notification(title, { body }); } catch (_) {}\n  }\n}\nfunction fireAlert(title, msg) {\n  $('alertTitle').textContent = title;\n  $('alertMsg').textContent = msg;\n  $('alertBanner').classList.remove('hidden');\n  document.title = '🔔 ' + title;\n  startAlarm();\n  showNotification(title, msg);\n}\n$('alertDismiss').addEventListener('click', () => {\n  stopAlarm();\n  $('alertBanner').classList.add('hidden');\n  document.title = 'Ration Depot Token';\n});\n$('testAlertBtn').addEventListener('click', () => {\n  unlockAudio(); askNotifPermission();\n  fireAlert('🔔 TEST ALERT', 'Agar awaaz, vibration aur flashing dikh rahi hai to alert sahi chal raha hai ✅');\n});\n\nif ('serviceWorker' in navigator) {\n  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});\n}\nasync function keepAwake() {\n  try {\n    if ('wakeLock' in navigator && !wakeLock && myTokens.some(isActiveLocal)) {\n      wakeLock = await navigator.wakeLock.request('screen');\n      wakeLock.addEventListener('release', () => { wakeLock = null; });\n    }\n  } catch (e) {}\n}\n\n/* ============================================================\n   USER VIEW\n   ============================================================ */\nlet myTokens = lsGet(LS.tokens, []);\nlet prefs = Object.assign({ buffer: 10, self: { name: '', last4: '' } }, lsGet(LS.prefs, {}));\nlet lastPub = null, serverTokens = {}, pollBusy = false;\n\nfunction isActiveLocal(t) {\n  const s = serverTokens[t.id];\n  return !(s && TERMINAL.indexOf(s.status) >= 0);\n}\nfunction saveTokens() { lsSet(LS.tokens, myTokens); }\n\nfunction renderPub(p) {\n  lastPub = p;\n  $('depotName').textContent = p.depot || 'Ration Depot';\n  const card = $('statusCard');\n  card.className = 'card status ' + String(p.status).toLowerCase();\n  const reason = $('statusReason');\n  if (p.status === 'OPEN') {\n    $('statusBadge').textContent = '🟢 DEPOT OPEN';\n    $('statusText').textContent = 'Depot khula hai — token le sakte ho.';\n    reason.classList.add('hidden');\n  } else if (p.status === 'PAUSED') {\n    $('statusBadge').textContent = '🟠 DEPOT RUKA HAI';\n    $('statusText').textContent = 'Thodi der ke liye ruka hai. Nayi booking abhi band hai.';\n    reason.textContent = '📢 Karan: ' + (p.reason || 'dealer ne bataya nahi');\n    reason.classList.remove('hidden');\n  } else {\n    $('statusBadge').textContent = '🔴 CLOSED';\n    $('statusText').textContent = 'Aaj Depot Band Hai';\n    if (p.reason) { reason.textContent = '📢 ' + p.reason; reason.classList.remove('hidden'); } else reason.classList.add('hidden');\n  }\n\n  const tm = $('statusTimes');\n  if (p.openTime || p.closeTime) {\n    tm.textContent = '⏰ Depot Time: ' + (p.openTime ? fmtClock(p.openTime) : '—') + ' se ' + (p.closeTime ? fmtClock(p.closeTime) : '—') + ' tak';\n    tm.classList.remove('hidden');\n  } else tm.classList.add('hidden');\n\n  const items = p.items || [];\n  $('itemsList').innerHTML = items.length\n    ? items.map((i) => i.available\n        ? '<li class=\"ok\">✅ ' + esc(i.name) + '<\/li>'\n        : '<li class=\"no\">❌ ' + esc(i.name) + '<\/li>').join('')\n    : '<li class=\"empty\">Dealer ne abhi items nahi daale.<\/li>';\n\n  $('nowServing').textContent = p.serving > 0 ? '#' + p.serving : '–';\n  $('waitCount').textContent = p.waiting;\n  $('avgTime').textContent = (p.avgSec / 60).toFixed(1) + ' min';\n  updateBookState();\n}\n\nfunction updateBookState() {\n  const blk = $('bookBlock'), btn = $('bookBtn');\n  if (!lastPub) return;\n  if (lastPub.status === 'OPEN') {\n    blk.classList.add('hidden'); btn.disabled = false;\n  } else {\n    blk.textContent = lastPub.status === 'PAUSED'\n      ? '⏸ Booking abhi band hai — Karan: ' + (lastPub.reason || 'depot ruka hai') + '. Depot chalu hone par token le sakte ho.'\n      : '🚫 Aaj Depot Band Hai — booking nahi ho sakti.';\n    blk.classList.remove('hidden'); btn.disabled = true;\n  }\n}\n\nfunction tokenCardHtml(t) {\n  const s = serverTokens[t.id] || {};\n  const st = s.status || '';\n  let cls = st.toLowerCase(), state = '', extra = '';\n  const who = t.who === 'PADOSI' ? '🧓 Padosi / Bujurg' : '👤 Khud';\n  if (st === 'SERVING') {\n    state = '<div class=\"tstate serving\">🔔 Aapki baari hai! Counter par jao<\/div>';\n  } else if (st === 'WAITING') {\n    state = '<div class=\"tstate\">⏳ Intezaar mein<\/div>';\n    if (typeof s.ahead === 'number') {\n      extra += '<div class=\"eta\">Aapse pehle: <b>' + s.ahead + '<\/b> log<\/div>';\n      extra += (lastPub && lastPub.status === 'PAUSED')\n        ? '<div class=\"eta\">⏸ Depot ruka hai — time pakka nahi bata sakte<\/div>'\n        : '<div class=\"eta\">Andaaza: <b>' + fmtEta(s.etaSec) + '<\/b><\/div>';\n    }\n  } else if (st === 'CARRYOVER') {\n    state = '<div class=\"tstate\">📅 Kal ke liye Carryover<\/div><div class=\"eta\">Depot band ho gaya, isliye aapka token kal sabse pehle chalega (Priority Carryover). Naye din par number badal sakta hai.<\/div>';\n  } else if (st === 'DONE') {\n    state = '<div class=\"tstate\">✅ Token pura hua<\/div>';\n  } else if (st === 'SKIPPED') {\n    state = '<div class=\"tstate\">⏭ Token skip ho gaya<\/div><div class=\"eta\">Aap counter par nahi the. Aate hi neeche “Main aa gaya” dabao — aapka number chhota hai to jaldi baari aayegi.<\/div>'\n      + '<div class=\"trow\"><button class=\"btn primary\" data-act=\"return\" data-id=\"' + esc(t.id) + '\" type=\"button\">🙋 Main aa gaya<\/button><\/div>';\n  } else if (st === 'CANCELLED') {\n    state = '<div class=\"tstate\">❌ Token cancel hua<\/div>';\n  } else {\n    state = '<div class=\"tstate\">Status dekh rahe hain…<\/div>';\n  }\n  const carry = s.carry ? '<span class=\"pill\">⭐ Carryover Priority<\/span>' : '';\n  const finished = TERMINAL.indexOf(st) >= 0;\n  const bufSel = [5, 10, 15, 20, 30].map((b) => '<option value=\"' + b + '\"' + (Number(t.buffer) === b ? ' selected' : '') + '>' + b + ' min<\/option>').join('');\n  let controls = '';\n  if (!finished) {\n    controls += '<div class=\"trow\"><label>⏰ Alert pehle:<\/label><select data-act=\"buf\" data-id=\"' + esc(t.id) + '\">' + bufSel + '<\/select>';\n    if (st === 'WAITING' || st === 'CARRYOVER' || st === 'SKIPPED') controls += '<button class=\"btn\" data-act=\"cancel\" data-id=\"' + esc(t.id) + '\" type=\"button\">❌ Cancel<\/button>';\n    controls += '<\/div>';\n  } else {\n    controls += '<div class=\"trow\"><button class=\"btn\" data-act=\"remove\" data-id=\"' + esc(t.id) + '\" type=\"button\">🗑 Hatao<\/button><\/div>';\n  }\n  return '<div class=\"tcard ' + cls + '\">'\n    + '<div class=\"thead\"><div class=\"tnum\"><small>TOKEN<\/small> #' + esc(t.no) + '<\/div>' + carry + '<\/div>'\n    + '<div class=\"tmeta\">' + who + (t.name ? ' • ' + esc(t.name) : '') + ' • Card ****' + esc(t.last4) + '<\/div>'\n    + state + extra + controls + '<\/div>';\n}\nfunction renderTokens() {\n  $('myTokens').innerHTML = myTokens.map(tokenCardHtml).join('');\n}\n\n$('myTokens').addEventListener('click', async (e) => {\n  const b = e.target.closest('[data-act]');\n  if (!b) return;\n  const id = b.dataset.id, act = b.dataset.act;\n  if (act === 'remove') {\n    myTokens = myTokens.filter((t) => t.id !== id); saveTokens(); renderTokens();\n  } else if (act === 'return') {\n    b.disabled = true;\n    const r = await apiPost({ action: 'return', tokenId: id });\n    toast(r.msg || (r.ok ? 'Ho gaya' : 'Error'), !!r.ok);\n    refresh();\n  } else if (act === 'cancel') {\n    if (!confirm('Pakka is token ko cancel karna hai?')) return;\n    b.disabled = true;\n    const r = await apiPost({ action: 'cancel', tokenId: id });\n    toast(r.msg || (r.ok ? 'Cancel ho gaya' : 'Error'), !!r.ok);\n    refresh();\n  }\n});\n$('myTokens').addEventListener('change', (e) => {\n  const s = e.target.closest('select[data-act=\"buf\"]');\n  if (!s) return;\n  const t = myTokens.find((x) => x.id === s.dataset.id);\n  if (t) {\n    t.buffer = Number(s.value); saveTokens();\n    const al = lsGet(LS.alerted, {}); delete al[t.id + ':' + t.session + ':eta']; lsSet(LS.alerted, al); // naye buffer par dobara alert\n    toast('Alert ab ' + t.buffer + ' min pehle aayega', true);\n  }\n});\n\nfunction checkAlerts(pub) {\n  const al = lsGet(LS.alerted, {});\n  if (Object.keys(al).length > 150) { Object.keys(al).forEach((k) => delete al[k]); }\n  let dirty = false;\n  myTokens.forEach((t) => {\n    const s = serverTokens[t.id];\n    if (!s) return;\n    const kTurn = t.id + ':' + s.session + ':turn', kEta = t.id + ':' + s.session + ':eta', kSkip = t.id + ':' + s.session + ':skip';\n    if (s.status === 'SERVING') {\n      if (!al[kTurn]) { al[kTurn] = 1; dirty = true; fireAlert('🔔 Aapka number aa gaya! Token #' + s.no, 'Ab counter par jao.'); }\n    } else if (s.status === 'SKIPPED') {\n      if (!al[kSkip]) { al[kSkip] = 1; dirty = true; fireAlert('⏭ Token #' + s.no + ' skip ho gaya', 'Jaldi counter par aao aur “Main aa gaya” dabao.'); }\n    } else if (s.status === 'WAITING' && pub.status === 'OPEN' && typeof s.etaSec === 'number' && s.etaSec / 60 <= Number(t.buffer)) {\n      if (!al[kEta]) { al[kEta] = 1; dirty = true; fireAlert('⏰ Token #' + s.no + ' — nikalne ka time!', 'Aapki baari ' + fmtEta(s.etaSec) + ' mein hai. Ab depot ke liye nikal jao.'); }\n    }\n  });\n  if (dirty) lsSet(LS.alerted, al);\n}\n\nasync function refresh() {\n  if (!apiReady()) { $('apiWarn').classList.remove('hidden'); return; }\n  if (pollBusy) return;\n  pollBusy = true;\n  try {\n    const ids = myTokens.slice(0, 6).map((t) => t.id).join(',');\n    const r = await apiGet({ action: 'status', tokenIds: ids });\n    if (!r || !r.ok) {\n      const w = $('netWarn');\n      w.textContent = '📡 ' + ((r && r.msg) || 'Connection problem') + ' (purana status dikh raha hai)';\n      w.classList.remove('hidden');\n      return;\n    }\n    $('netWarn').classList.add('hidden');\n    serverTokens = {};\n    (r.tokens || []).forEach((t) => { serverTokens[t.id] = t; });\n    let changed = false;\n    myTokens = myTokens.filter((t) => {\n      const s = serverTokens[t.id];\n      if (s && s.status === 'NOTFOUND') { changed = true; return false; }\n      if (s && s.no && (s.no !== t.no || s.session !== t.session)) { t.no = s.no; t.session = s.session; changed = true; }\n      return true;\n    });\n    if (changed) saveTokens();\n    renderPub(r);\n    renderTokens();\n    checkAlerts(r);\n    keepAwake();\n  } finally { pollBusy = false; }\n}\n\n/* ---------- Booking form ---------- */\nfunction currentWho() { return document.querySelector('input[name=\"who\"]:checked').value; }\nfunction applyWhoUi() {\n  const padosi = currentWho() === 'PADOSI';\n  $('nameLabel').textContent = padosi ? 'Padosi / Bujurg ka naam (optional)' : 'Aapka naam (optional)';\n  $('last4Label').textContent = padosi ? 'Unke Ration Card / Aadhaar ke aakhri 4 ank *' : 'Ration Card / Aadhaar ke aakhri 4 ank *';\n  if (padosi) { $('nameInput').value = ''; $('last4Input').value = ''; }\n  else { $('nameInput').value = prefs.self.name || ''; $('last4Input').value = prefs.self.last4 || ''; }\n}\ndocument.querySelectorAll('input[name=\"who\"]').forEach((r) => r.addEventListener('change', applyWhoUi));\n$('last4Input').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 4); });\n$('bufferSelect').value = String(prefs.buffer || 10);\napplyWhoUi();\n\nfunction formMsg(text, ok) {\n  const m = $('formMsg');\n  m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');\n}\n\n$('bookForm').addEventListener('submit', async (e) => {\n  e.preventDefault();\n  unlockAudio(); askNotifPermission();\n  if (!apiReady()) { formMsg('API_URL set nahi hai (app.js dekho).', false); return; }\n  const who = currentWho();\n  const name = $('nameInput').value.trim();\n  const last4 = $('last4Input').value.trim();\n  const buffer = Number($('bufferSelect').value);\n\n  if (!/^\\d{4}$/.test(last4)) { formMsg('Aakhri 4 ank (sirf number) daalo, jaise 1234', false); return; }\n  myTokens = myTokens.filter((t) => isActiveLocal(t) || serverTokens[t.id] === undefined);\n  if (myTokens.some((t) => t.last4 === last4 && isActiveLocal(t))) { formMsg('Is number ka token is phone par pehle se active hai.', false); return; }\n  if (myTokens.length >= MAX_TOKENS) { formMsg('Ek phone par max ' + MAX_TOKENS + ' token. Purane “Hatao” karo.', false); return; }\n\n  const btn = $('bookBtn');\n  btn.disabled = true; btn.textContent = '⏳ Token ban raha hai…';\n  const r = await apiPost({ action: 'book', name, last4, who, buffer });\n  btn.textContent = '🎫 Token Lelo'; btn.disabled = false;\n  updateBookState();\n\n  if (!r || !r.ok) { formMsg((r && r.msg) || 'Token nahi ban paya', false); return; }\n  myTokens.push({ id: r.token.id, no: r.token.no, name: r.token.name, last4: r.token.last4, who: r.token.who, buffer: r.token.buffer, session: r.token.session });\n  saveTokens();\n  prefs.buffer = buffer;\n  if (who === 'KHUD') prefs.self = { name, last4 };\n  lsSet(LS.prefs, prefs);\n  formMsg('✅ Token #' + r.token.no + ' ban gaya! Is page ko khula rakho.', true);\n  if (who === 'PADOSI') { $('nameInput').value = ''; $('last4Input').value = ''; }\n  refresh();\n  keepAwake();\n});\n\n/* ============================================================\n   DEALER VIEW\n   ============================================================ */\nlet dCreds = null;\ntry { dCreds = JSON.parse(sessionStorage.getItem('rdt_dealer') || 'null'); } catch (e) {}\nlet dState = null, dBusy = false, timesDirty = false;\n\nfunction showDealerLogin(msg) {\n  $('dLoginCard').classList.remove('hidden');\n  $('dPanel').classList.add('hidden');\n  const m = $('dLoginMsg');\n  if (msg) { m.textContent = msg; m.classList.remove('hidden'); } else m.classList.add('hidden');\n}\nfunction showDealerPanel() {\n  $('dLoginCard').classList.add('hidden');\n  $('dPanel').classList.remove('hidden');\n}\nfunction logoutDealer() {\n  dCreds = null; dState = null;\n  try { sessionStorage.removeItem('rdt_dealer'); } catch (e) {}\n  showDealerLogin();\n}\nfunction setDealerBusy(b) { $('dPanel').classList.toggle('busy', b); }\n\n$('dLoginForm').addEventListener('submit', async (e) => {\n  e.preventDefault();\n  if (!apiReady()) { showDealerLogin('API_URL set nahi hai (app.js dekho).'); return; }\n  const id = $('dId').value.trim(), pass = $('dPass').value;\n  if (!id || !pass) { showDealerLogin('ID aur Password dono daalo'); return; }\n  showDealerLogin('');\n  const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Check ho raha hai…';\n  const r = await apiPost({ action: 'login', id, pass });\n  btn.disabled = false; btn.textContent = 'Login';\n  if (!r || !r.ok) { showDealerLogin((r && r.msg) || 'Login nahi hua'); return; }\n  dCreds = { id, pass };\n  try { sessionStorage.setItem('rdt_dealer', JSON.stringify(dCreds)); } catch (er) {}\n  $('dPass').value = '';\n  dState = r.state; showDealerPanel(); renderDealer();\n});\n$('dLogout').addEventListener('click', logoutDealer);\n\nasync function dealerAct(action, extra) {\n  if (!dCreds || dBusy) return null;\n  dBusy = true; setDealerBusy(true);\n  const r = await apiPost(Object.assign({ action, id: dCreds.id, pass: dCreds.pass }, extra || {}));\n  dBusy = false; setDealerBusy(false);\n  if (!r) return null;\n  if (r.ok === false && /ID ya Password/.test(r.msg || '')) { logoutDealer(); showDealerLogin(r.msg); return r; }\n  toast(r.msg || (r.ok ? 'Ho gaya' : 'Error'), !!r.ok);\n  if (r.state) { dState = r.state; renderDealer(); }\n  return r;\n}\nasync function dealerRefresh() {\n  if (!dCreds || dBusy) return;\n  const r = await apiPost({ action: 'state', id: dCreds.id, pass: dCreds.pass });\n  if (r && r.ok && r.state) { dState = r.state; renderDealer(); }\n  else if (r && r.ok === false && /ID ya Password/.test(r.msg || '')) { logoutDealer(); showDealerLogin(r.msg); }\n}\n\nfunction renderDealer() {\n  if (!dState) return;\n  const p = dState.pub, c = dState.counts, q = dState.queue || [];\n  $('dSessionInfo').textContent = (p.depot || '') + ' • Session #' + p.session + ' • ' + (p.sessionDate || '');\n  $('dServing').textContent = p.serving > 0 ? '#' + p.serving : '–';\n  $('dWaiting').textContent = c.waiting;\n  $('dAvg').textContent = (p.avgSec / 60).toFixed(1) + 'm';\n  $('dDone').textContent = c.done;\n  $('dSkipped').textContent = c.skipped;\n  $('dCarry').textContent = c.carryover + (c.carryPriority ? ' (+' + c.carryPriority + '⭐)' : '');\n  $('nextHint').textContent = q.length ? 'Agla: #' + q[0].no + (q[0].carry ? ' ⭐ Carryover' : '') : 'Queue khali hai';\n\n  if (!timesDirty) {\n    if (document.activeElement !== $('openTimeInput')) $('openTimeInput').value = p.openTime || '';\n    if (document.activeElement !== $('closeTimeInput')) $('closeTimeInput').value = p.closeTime || '';\n  }\n\n  ['OPEN', 'PAUSED', 'CLOSED'].forEach((s) => {\n    $('st' + s.charAt(0) + s.slice(1).toLowerCase()).classList.toggle('active', p.status === s);\n  });\n  if (document.activeElement !== $('reasonInput') && !$('reasonInput').value && p.reason) $('reasonInput').value = p.reason;\n\n  $('dItems').innerHTML = (p.items && p.items.length)\n    ? p.items.map((i) => '<div class=\"irow\"><span>' + esc(i.name) + '<\/span>'\n        + '<button type=\"button\" class=\"tog ' + (i.available ? 'on' : 'off') + '\" data-act=\"toggleItem\" data-name=\"' + esc(i.name) + '\" data-av=\"' + (i.available ? 1 : 0) + '\">' + (i.available ? '✅ Hai' : '❌ Nahi') + '<\/button>'\n        + '<button type=\"button\" class=\"del\" data-act=\"delItem\" data-name=\"' + esc(i.name) + '\" aria-label=\"Hatao\">🗑<\/button><\/div>').join('')\n    : '<p class=\"hint\">Koi item nahi — neeche se jodo.<\/p>';\n\n  const sk = dState.skipped || [];\n  $('dSkipList').innerHTML = sk.length\n    ? sk.map((t) => '<div class=\"qrow\"><div class=\"qno\">#' + t.no + '<\/div><div class=\"qinfo\">'\n        + (t.name ? esc(t.name) : '<small>naam nahi<\/small>') + ' • ****' + esc(t.last4)\n        + '<br><small>' + (t.who === 'PADOSI' ? '🧓 Padosi/Bujurg' : '👤 Khud') + '<\/small><\/div>'\n        + '<button type=\"button\" class=\"btn\" data-act=\"recall\" data-no=\"' + t.no + '\">🔁 Wapas bulao<\/button><\/div>').join('')\n    : '<p class=\"hint\">Koi skipped token nahi.<\/p>';\n\n  $('dQueue').innerHTML = q.length\n    ? q.map((t) => '<div class=\"qrow\"><div class=\"qno\">#' + t.no + '<\/div><div class=\"qinfo\">'\n        + (t.name ? esc(t.name) : '<small>naam nahi<\/small>') + ' • ****' + esc(t.last4)\n        + '<br><small>' + (t.who === 'PADOSI' ? '🧓 Padosi/Bujurg' : '👤 Khud') + '<\/small><\/div>'\n        + (t.carry ? '<span class=\"pill\">⭐ Carryover<\/span>' : '') + '<\/div>').join('')\n    : '<p class=\"hint\">Queue khali hai.<\/p>';\n}\n\n$('nextBtn').addEventListener('click', () => dealerAct('next'));\n['openTimeInput', 'closeTimeInput'].forEach((id) => $(id).addEventListener('input', () => { timesDirty = true; }));\n$('saveTimesBtn').addEventListener('click', async () => {\n  const r = await dealerAct('setTimes', { openTime: $('openTimeInput').value, closeTime: $('closeTimeInput').value });\n  if (r && r.ok) timesDirty = false;\n});\n$('skipBtn').addEventListener('click', () => {\n  const cur = dState && dState.pub.serving > 0 ? '#' + dState.pub.serving : 'agla token';\n  if (confirm('Token ' + cur + ' ko SKIP karna hai? (Woh baad mein wapas aa sakta hai)')) dealerAct('skip');\n});\n$('newDayBtn').addEventListener('click', () => {\n  if (!confirm('🌅 NEW DAY RESET\\n\\nBache hue (waiting + carryover) tokens naye din mein sabse aage aayenge. Naya session shuru hoga.\\n\\nAage badhein?')) return;\n  if (!confirm('Pakka? Yeh wapas nahi ho sakta.')) return;\n  dealerAct('newDay');\n});\n$('addItemBtn').addEventListener('click', async () => {\n  const name = $('itemName').value.trim();\n  if (!name) { toast('Item ka naam likho', false); return; }\n  const r = await dealerAct('setItem', { name, available: true });\n  if (r && r.ok) $('itemName').value = '';\n});\n$('dPanel').addEventListener('click', (e) => {\n  const chip = e.target.closest('[data-reason]');\n  if (chip) { $('reasonInput').value = chip.dataset.reason; return; }\n  const st = e.target.closest('[data-status]');\n  if (st) {\n    const s = st.dataset.status, reason = $('reasonInput').value.trim();\n    if (s === 'PAUSED' && reason.length < 3) { toast('PAUSE ke liye pehle karan likho (ya neeche se chip dabao)', false); $('reasonInput').focus(); return; }\n    if (s === 'CLOSED' && !confirm('Depot CLOSED karna hai? Sabko “Aaj Depot Band Hai” dikhega.')) return;\n    dealerAct('setStatus', { status: s, reason: s === 'OPEN' ? '' : reason }).then((r) => { if (r && r.ok && s === 'OPEN') $('reasonInput').value = ''; });\n    return;\n  }\n  const b = e.target.closest('[data-act]');\n  if (!b) return;\n  if (b.dataset.act === 'recall') dealerAct('recall', { tokenNo: Number(b.dataset.no) });\n  if (b.dataset.act === 'toggleItem') dealerAct('setItem', { name: b.dataset.name, available: b.dataset.av !== '1' });\n  if (b.dataset.act === 'delItem' && confirm(b.dataset.name + ' ko list se hatana hai?')) dealerAct('removeItem', { name: b.dataset.name });\n});\n\n/* ============================================================\n   ROUTER + TIMERS\n   ============================================================ */\nfunction isDealerRoute() { return location.hash === '#dealer'; }\nfunction route() {\n  const d = isDealerRoute();\n  $('viewUser').classList.toggle('hidden', d);\n  $('viewDealer').classList.toggle('hidden', !d);\n  $('dealerLink').parentElement.classList.toggle('hidden', d);\n  if (d) {\n    if (dCreds) { showDealerPanel(); if (dState) renderDealer(); dealerRefresh(); } else showDealerLogin();\n  } else refresh();\n}\nwindow.addEventListener('hashchange', route);\n$('backUser').addEventListener('click', () => { /* href=\"#\" => hashchange */ });\n\nsetInterval(() => { if (!isDealerRoute()) refresh(); }, POLL_MS);\nsetInterval(() => { if (isDealerRoute() && dCreds) dealerRefresh(); }, DEALER_POLL_MS);\ndocument.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'visible') {\n    keepAwake();\n    if (isDealerRoute()) dealerRefresh(); else refresh();\n  }\n});\n\nif (!apiReady()) $('apiWarn').classList.remove('hidden');\nrenderTokens();\nroute();\n\n<\/script>\n<script>\n/* ===== TOUR DEMO CONTROLS (app.js ke baad) ===== */\n(function(){\n  window.playChime=function(){parent.postMessage({tourChime:1},'*');};\n  window.startAlarm=function(){parent.postMessage({tourChime:1},'*');};\n  var q=function(s){return document.querySelector(s);};\n  function tap(el){var r=el.getBoundingClientRect(),d=document.createElement('div');d.className='tour-tap';\n    d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+r.height/2)+'px';document.body.appendChild(d);setTimeout(function(){d.remove();},750);}\n  window.addEventListener('message',function(e){\n    var d=e.data||{};if(!d.cmd)return;\n    if(d.sel&&!q(d.sel)&&!d._try){ // element abhi render nahi hua — 4 second tak dobara try\n      var n=0,iv=setInterval(function(){n++;if(q(d.sel)||n>16){clearInterval(iv);if(q(d.sel)){d._try=1;window.dispatchEvent(new MessageEvent('message',{data:d}));}}},250);return;}\n    var el=d.sel?q(d.sel):null;\n    switch(d.cmd){\n      case 'refresh': try{ if(location.hash==='#dealer'){dealerRefresh();} else {refresh();} }catch(x){} break;\n      case 'click': if(!el||!el.offsetParent&&getComputedStyle(el).position!=='fixed')break;\n        el.scrollIntoView({behavior:'smooth',block:'center'});\n        setTimeout(function(){var e1=q(d.sel)||el;tap(e1);setTimeout(function(){var e2=q(d.sel)||e1;e2.click();},260);},450);break;\n      case 'type': if(!el)break; el.scrollIntoView({behavior:'smooth',block:'center'});\n        setTimeout(function(){el.classList.add('tour-focus');var i=0;el.value='';\n          var iv=setInterval(function(){i++;el.value=d.text.slice(0,i);el.dispatchEvent(new Event('input',{bubbles:true}));\n            if(i>=d.text.length){clearInterval(iv);setTimeout(function(){el.classList.remove('tour-focus');},500);}},d.delay||110);},450);break;\n      case 'set': if(!el)break; el.scrollIntoView({behavior:'smooth',block:'center'});\n        el.value=d.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));break;\n      case 'scroll': if(el)el.scrollIntoView({behavior:'smooth',block:d.block||'start'});break;\n      case 'top': window.scrollTo({top:0,behavior:'smooth'});break;\n      case 'reset':\n        try{ myTokens=[];lsSet(LS.tokens,[]);lsSet(LS.alerted,{});serverTokens={};\n          prefs={buffer:10,self:{name:'',last4:''}};\n          stopAlarm();q('#alertBanner').classList.add('hidden');\n          q('#formMsg').className='msg hidden';q('#nameInput').value='';q('#last4Input').value='';q('#bufferSelect').value='10';\n          document.querySelector('input[name=\"who\"][value=\"KHUD\"]').checked=true;applyWhoUi();\n          q('#nameInput').value='';q('#last4Input').value='';\n          q('#toast').classList.add('hidden');\n          renderTokens();\n          if(location.hash==='#dealer'){dCreds=null;dState=null;logoutDealer();$('dId').value='';$('dPass').value='';}\n          window.scrollTo(0,0);\n          if(location.hash!=='#dealer')refresh();\n        }catch(x){} break;\n      case 'addToken': try{myTokens.push(d.token);saveTokens();refresh();}catch(x){} break;\n      case 'setBuffer': try{myTokens.forEach(function(t){t.buffer=d.value;});saveTokens();}catch(x){} break;\n      case 'quickLogin': try{dCreds={id:'dealer1',pass:'demo123'};showDealerPanel();dealerRefresh();}catch(x){} break;\n    }\n  });\n  parent.postMessage({tourReady:1},'*');\n})();\n<\/script>\n\n<\/body>\n<\/html>\n";</script>
+<script>
+/* ---------- tiny helpers ---------- */
+const $=(id)=>document.getElementById(id);
+(function(){let s='<circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="4"/><circle cx="50" cy="50" r="6" fill="#fff"/>';for(let i=0;i<24;i++)s+='<line x1="50" y1="50" x2="50" y2="8" stroke="#fff" stroke-width="2" transform="rotate('+(i*15)+' 50 50)"/>';
+$('hdrChakra').innerHTML=s;$('ovChakra').innerHTML=s.replace(/#fff/g,'#000080');})();
+let timers=[];
+function at(ms,fn){const t=setTimeout(fn,ms);timers.push(t);return t;}
+function clearTimers(){timers.forEach((t)=>{clearTimeout(t);clearInterval(t);});timers=[];}
+let actx=null,allowChime=false;
+function unlock(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
+function chime(){unlock();if(!actx)return;const t0=actx.currentTime;[[784,0],[988,.22],[1175,.44],[1568,.7]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(actx.destination);const s=t0+d;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.45,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.65);o.start(s);o.stop(s+.7);});}
+function confetti(){const em=['🇮🇳','🎉','⭐','✨','🧡','💚'];for(let i=0;i<28;i++){const e=document.createElement('div');e.className='confetti';e.textContent=em[i%em.length];e.style.left=Math.random()*100+'vw';e.style.animationDuration=(2.5+Math.random()*2.5)+'s';e.style.animationDelay=(Math.random()*1.2)+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),6500);}}
+
+/* ============================================================
+   MOCK SERVER  (Code.gs ka chhota JS version — sirf tour ke liye)
+   ============================================================ */
+const DEMO_ID='dealer1',DEMO_PASS='demo123',USER_ID='a1b2c3d4e5f60718';
+let SRV=null;
+const uid=()=>Array.from({length:16},()=>'0123456789abcdef'[Math.random()*16|0]).join('');
+function T(no,status,o){return Object.assign({id:uid(),session:SRV.session,no,name:'',last4:String(1000+no*37),who:'KHUD',buffer:10,status,carry:false,note:''},o||{});}
+function userTok(no,status,o){return T(no,status,Object.assign({id:USER_ID,name:'Ramesh',last4:'4821',buffer:10},o||{}));}
+function srvReset(kind){
+  SRV={depot:'Sarkari Ration Depot',openTime:'09:00',closeTime:'17:00',status:'OPEN',reason:'',session:1,date:'29-11-2026',avgSec:240,nextNo:7,tokens:[],
+    items:[{name:'Gehu',available:true},{name:'Chawal',available:true},{name:'Chini',available:true},{name:'Bajra',available:false},{name:'Sarso Tel',available:false}]};
+  const names={1:'Raju',2:'Kamla',3:'Babu'};
+  [1,2,3].forEach((n)=>SRV.tokens.push(T(n,'DONE',{name:names[n]})));
+  if(kind==='newday'){
+    SRV.status='CLOSED';SRV.reason='Time khatam — bache hue token kal sabse pehle';SRV.nextNo=13;
+    [4,5,6,7,10,11].forEach((n)=>SRV.tokens.push(T(n,'DONE')));
+    SRV.tokens.push(userTok(8,'CARRYOVER',{carry:false,note:'AUTO_CLOSE'}));
+    SRV.tokens.push(T(9,'CARRYOVER',{name:'Sita',last4:'3301',note:'AUTO_CLOSE'}));
+    SRV.tokens.push(T(12,'CARRYOVER',{name:'Mohan',last4:'7788',note:'AUTO_CLOSE'}));
+    return;
+  }
+  SRV.tokens.push(kind==='userServing'?userTok(4,'SERVING'):T(4,'SERVING',{name:'Geeta',last4:'1120'}));
+  SRV.tokens.push(T(5,'WAITING',{name:'Sita',last4:'3301'}));
+  SRV.tokens.push(T(6,'WAITING',{name:'Mohan',last4:'7788'}));
+  if(kind==='userWaiting'){SRV.tokens.push(userTok(7,'WAITING'));SRV.nextNo=8;}
+}
+const sess=()=>SRV.tokens.filter((t)=>t.session===SRV.session);
+function pubOf(){const a=sess();const w=a.filter((t)=>t.status==='WAITING').map((t)=>t.no).sort((x,y)=>x-y);const sv=a.find((t)=>t.status==='SERVING');
+  return {depot:SRV.depot,status:SRV.status,reason:SRV.reason,session:SRV.session,sessionDate:SRV.date,openTime:SRV.openTime,closeTime:SRV.closeTime,serving:sv?sv.no:0,waiting:w.length,waitingNos:w,avgSec:SRV.avgSec,items:SRV.items.map((i)=>Object.assign({},i)),ts:Date.now()};}
+function tokInfo(id,pub){const t=SRV.tokens.find((x)=>x.id===id);if(!t)return {id,status:'NOTFOUND'};
+  const o={id,no:t.no,status:t.status,carry:t.carry,who:t.who,last4:t.last4,session:t.session};
+  if(t.session===pub.session&&t.status==='WAITING'){let ahead=pub.waitingNos.filter((n)=>n<t.no).length;if(pub.serving>0)ahead++;o.ahead=ahead;o.etaSec=Math.round(ahead*pub.avgSec);}return o;}
+function dealerState(){const pub=pubOf();delete pub.waitingNos;const a=sess();
+  const q=a.filter((t)=>t.status==='WAITING').sort((x,y)=>x.no-y.no).map((t)=>({no:t.no,name:t.name,last4:t.last4,who:t.who,carry:t.carry}));
+  const sk=a.filter((t)=>t.status==='SKIPPED').sort((x,y)=>x.no-y.no).map((t)=>({no:t.no,name:t.name,last4:t.last4,who:t.who}));
+  const c={total:a.length,waiting:q.length,done:a.filter((t)=>t.status==='DONE').length,skipped:sk.length,carryover:a.filter((t)=>t.status==='CARRYOVER').length,carryPriority:q.filter((t)=>t.carry).length};
+  return {pub,queue:q.slice(0,80),skipped:sk,counts:c};}
+function markCarry(){let n=0;sess().forEach((t)=>{if(t.status==='SERVING')t.status='DONE';else if(t.status==='WAITING'||t.status==='SKIPPED'){t.status='CARRYOVER';t.note='AUTO_CLOSE';n++;}});return n;}
+function revertCarry(){let n=0;sess().forEach((t)=>{if(t.status==='CARRYOVER'&&t.note==='AUTO_CLOSE'){t.status='WAITING';t.note='';n++;}});return n;}
+function autoClose(){const n=markCarry();SRV.status='CLOSED';SRV.reason='Time khatam — bache hue token kal sabse pehle';return n;}
+function api(method,url,body){
+  const u=new URL(url,'https://demo.local');
+  if(method==='GET'){const pub=pubOf();const out=Object.assign({},pub);delete out.waitingNos;out.ok=true;
+    out.tokens=String(u.searchParams.get('tokenIds')||'').split(',').filter((x)=>/^[a-f0-9]{16}$/.test(x.trim())).map((x)=>tokInfo(x.trim(),pub));return out;}
+  let r={};try{r=JSON.parse(body||'{}');}catch(e){}
+  const a=String(r.action||'');
+  const DEAL=['login','state','next','skip','recall','setStatus','setTimes','setItem','removeItem','newDay'];
+  if(DEAL.indexOf(a)>=0&&!(r.id===DEMO_ID&&r.pass===DEMO_PASS))return {ok:false,msg:'Dealer ID ya Password galat hai'};
+  let res;
+  switch(a){
+    case 'book':{
+      if(SRV.status==='PAUSED')return {ok:false,msg:'Depot abhi ruka hua hai: '+(SRV.reason||'thodi der')+'. Booking baad mein karo.'};
+      if(SRV.status!=='OPEN')return {ok:false,msg:'Aaj Depot Band Hai'};
+      const l4=String(r.last4||'');if(!/^\d{4}$/.test(l4))return {ok:false,msg:'Ration Card / Aadhaar ke aakhri 4 ank (sirf number) daalo'};
+      const dup=sess().find((t)=>t.last4===l4&&['WAITING','SERVING','CARRYOVER','SKIPPED'].indexOf(t.status)>=0);
+      if(dup)return {ok:false,msg:'Is number ('+l4+') ka token pehle se active hai (Token #'+dup.no+'). Ek hi baar booking ho sakti hai.'};
+      const no=SRV.nextNo++;const tkn=T(no,'WAITING',{id:(no===7&&!SRV.tokens.some((x)=>x.id===USER_ID))?USER_ID:uid(),name:String(r.name||'').slice(0,30),last4:l4,who:r.who==='PADOSI'?'PADOSI':'KHUD',buffer:Number(r.buffer)||10});
+      SRV.tokens.push(tkn);
+      return {ok:true,msg:'Token #'+no+' ban gaya!',token:{id:tkn.id,no,name:tkn.name,last4:l4,who:tkn.who,buffer:tkn.buffer,session:SRV.session}};}
+    case 'cancel':{const t=SRV.tokens.find((x)=>x.id===r.tokenId);if(!t)return {ok:false,msg:'Token nahi mila'};t.status='CANCELLED';return {ok:true,msg:'Token cancel ho gaya'};}
+    case 'return':{const t=sess().find((x)=>x.id===r.tokenId&&x.status==='SKIPPED');if(!t)return {ok:false,msg:'Yeh token skip list mein nahi hai'};t.status='WAITING';return {ok:true,msg:'Token #'+t.no+' wapas queue mein aa gaya (apne number ki jagah par)'};}
+    case 'login':case 'state':res={ok:true,msg:'Login ho gaya'};break;
+    case 'next':{const sv=sess().find((t)=>t.status==='SERVING');if(sv)sv.status='DONE';
+      const w=sess().filter((t)=>t.status==='WAITING').sort((x,y)=>x.no-y.no)[0];
+      if(!w)res={ok:true,msg:sv?'Token #'+sv.no+' pura. Ab queue khali hai.':'Queue khali hai - koi intezaar mein nahi'};
+      else{w.status='SERVING';res={ok:true,msg:'Ab Token #'+w.no+' ki baari'};}break;}
+    case 'skip':{let t=sess().find((x)=>x.status==='SERVING');if(!t)t=sess().filter((x)=>x.status==='WAITING').sort((p,q)=>p.no-q.no)[0];
+      if(!t)return {ok:false,msg:'Koi token nahi hai'};t.status='SKIPPED';res={ok:true,msg:'Token #'+t.no+' skip hua. Jab aaye to "Wapas bulao" dabao.'};break;}
+    case 'recall':{const t=sess().find((x)=>x.no===Number(r.tokenNo)&&x.status==='SKIPPED');if(!t)return {ok:false,msg:'Yeh token skip list mein nahi hai'};t.status='WAITING';res={ok:true,msg:'Token #'+t.no+' wapas queue mein aa gaya (apne number ki jagah par)'};break;}
+    case 'setStatus':{const s=String(r.status||'').toUpperCase();const reason=String(r.reason||'').trim().slice(0,80);
+      if(s==='PAUSED'&&reason.length<3)return {ok:false,msg:'PAUSE karne ke liye karan likhna zaroori hai (jaise: Light chali gayi)'};
+      const prev=SRV.status;SRV.status=s;SRV.reason=s==='OPEN'?'':reason;let extra='';
+      if(s==='CLOSED'&&prev!=='CLOSED')extra=' '+markCarry()+' token kal ke liye Carryover ho gaye.';
+      if(s==='OPEN'&&prev==='CLOSED'){const n=revertCarry();if(n)extra=' '+n+' token wapas queue mein aaye.';}
+      res={ok:true,msg:(s==='OPEN'?'Depot OPEN ho gaya':s==='PAUSED'?'Depot PAUSED: '+reason:'Depot CLOSED - Aaj Depot Band Hai')+extra};break;}
+    case 'setTimes':{const ok=/^$|^([01]?\d|2[0-3]):[0-5]\d$/;if(!ok.test(r.openTime||'')||!ok.test(r.closeTime||''))return {ok:false,msg:'Time galat hai (jaise 09:00 ya 17:30)'};
+      if(r.openTime&&r.closeTime&&r.closeTime<=r.openTime)return {ok:false,msg:'Band hone ka time, khulne ke time ke baad ka hona chahiye'};
+      SRV.openTime=r.openTime||'';SRV.closeTime=r.closeTime||'';res={ok:true,msg:'Depot time save: khulna '+(SRV.openTime||'auto nahi')+' • band '+(SRV.closeTime||'auto nahi')};break;}
+    case 'setItem':{const nm=String(r.name||'').trim();if(!nm)return {ok:false,msg:'Item ka naam likho'};const it=SRV.items.find((i)=>i.name===nm);const av=r.available!==false;
+      if(it)it.available=av;else SRV.items.push({name:nm,available:av});res={ok:true,msg:nm+(av?' available hai':' aaj nahi hai')};break;}
+    case 'removeItem':{SRV.items=SRV.items.filter((i)=>i.name!==r.name);res={ok:true,msg:r.name+' list se hata diya'};break;}
+    case 'newDay':{const old=SRV.session,ns=old+1;const carry=[];
+      SRV.tokens.forEach((t)=>{if(t.session!==old)return;if(t.status==='SERVING')t.status='DONE';else if(['WAITING','CARRYOVER','SKIPPED'].indexOf(t.status)>=0)carry.push(t);});
+      carry.sort((x,y)=>x.no-y.no).forEach((t,i)=>{t.session=ns;t.no=i+1;t.status='WAITING';t.carry=true;t.note='';});
+      SRV.session=ns;SRV.nextNo=carry.length+1;res={ok:true,msg:'Naya din shuru! '+carry.length+' carryover token sabse aage hain.'};break;}
+    default:return {ok:false,msg:'Unknown action'};
+  }
+  res.state=dealerState();return res;
+}
+
+/* ============================================================
+   PHONES (asli app = tour-demo.html iframe)
+   ============================================================ */
+const FR={user:{win:null,ready:false,q:[],el:null},dealer:{win:null,ready:false,q:[],el:null}};
+function mkPhone(key,label,src){
+  const w=document.createElement('div');w.className='pw';w.id='pw_'+key;
+  w.innerHTML='<div class="plabel">'+label+'</div><div class="pbox"><div class="pscale"><iframe sandbox="allow-scripts allow-forms" title="'+label+'" src="'+src+'"></iframe></div></div><div class="osnotif" id="notif_'+key+'"></div><div class="wave" id="wave_'+key+'">🔔</div>';
+  $('phones').appendChild(w);const f=w.querySelector('iframe');if(window.DEMO_HTML){f.removeAttribute('src');f.srcdoc=key==='dealer'?window.DEMO_HTML.replace('<head>','<head><script>try{location.hash="#dealer"}catch(e){}<\/script>'):window.DEMO_HTML;}FR[key].win=f.contentWindow;FR[key].el=w;
+}
+mkPhone('user','👤 User ka phone','tour-demo.html');
+mkPhone('dealer','👨‍💼 Dealer ka phone','tour-demo.html#dealer');
+function send(k,c){const f=FR[k];if(f.ready)f.win.postMessage(c,'*');else f.q.push(c);}
+const U=(c)=>send('user',c),D=(c)=>send('dealer',c);
+const tap=(k,sel,ms)=>at(ms,()=>send(k,{cmd:'click',sel}));
+const typ=(k,sel,text,ms,delay)=>at(ms,()=>send(k,{cmd:'type',sel,text,delay:delay||110}));
+const scr=(k,sel,ms,block)=>at(ms,()=>send(k,{cmd:'scroll',sel,block:block||'start'}));
+window.addEventListener('message',(e)=>{
+  const d=e.data||{};
+  const key=e.source===FR.user.win?'user':e.source===FR.dealer.win?'dealer':null;if(!key)return;
+  if(d.tourReady){FR[key].ready=true;FR[key].q.splice(0).forEach((c)=>e.source.postMessage(c,'*'));}
+  else if(d.tourApi){const res=api(d.method,d.url,d.body);
+    setTimeout(()=>{try{e.source.postMessage({tourApiRes:1,id:d.id,data:res},'*');}catch(x){}},220);
+    if(d.method==='POST')setTimeout(()=>{U({cmd:'refresh'});D({cmd:'refresh'});},650);}
+  else if(d.tourChime){if(allowChime)chime();}
+});
+function broadcast(){U({cmd:'refresh'});D({cmd:'refresh'});}
+function showNotif(key,title,body,on){const n=$('notif_'+key);n.innerHTML='<b>'+title+'</b>'+body;n.classList.toggle('on',on);}
+function fitPhones(){
+  const wrap=$('stageWrap');const H=wrap.clientHeight-8,W=wrap.clientWidth-16;
+  const vis=[...document.querySelectorAll('.pw')].filter((p)=>!p.classList.contains('off')).length||1;
+  const diag=SCENES[si]&&SCENES[si].diag&&!narrow()?Math.min(430,W*.34):0;
+  const s=Math.min(1,(H-26-12)/700,(W-diag-(diag?18:0)-16*(vis-1)-12*vis)/(360*vis));
+  document.documentElement.style.setProperty('--s',Math.max(.3,s).toFixed(3));
+}
+const narrow=()=>window.innerWidth<820;
+window.addEventListener('resize',fitPhones);
+
+/* ============================================================
+   SCENES
+   ============================================================ */
+const SCENES=[
+
+/* 1 */ {t:'Swagat',diag:`<div class="flagbig reveal" data-s="0"><div class="s"></div><div class="w"><svg class="chakra" viewBox="0 0 100 100" id="sChakra" style="width:34px;height:34px"></svg></div><div class="g"></div></div>
+<h2 class="stitle reveal" data-s="0">Ration Depot <span>Token &amp; Queue</span> App</h2>
+<div class="row"><div class="box reveal" data-s="1">💸 100% FREE<br><small>No paid server</small></div><div class="box reveal" data-s="1">📱 Mobile-first<br><small>Hinglish UI</small></div><div class="box reveal" data-s="2">🇮🇳 Serving by<br><b>Vikas, S/o Kamlesh Kumar</b></div></div>`,
+lines:['नमस्ते! मैं आपको राशन डिपो टोकन ऐप का पूरा टूर दिखाता हूँ।','यह ऐप बिल्कुल फ्री है। न कोई पैसा, न कोई पेड सर्वर।','इसे विकास, सुपुत्र कमलेश कुमार, ने देश की सेवा के लिए बनाया है। जय हिंद!'],
+init(r){const s=r.querySelector('#sChakra');if(s)s.innerHTML=$('ovChakra').innerHTML;}},
+
+/* 2 */ {t:'Ye kaise chalta hai',diag:`<h2 class="stitle reveal" data-s="0">App ka <span>Dimaag</span></h2>
+<div class="flow reveal" data-s="0">
+ <div class="box node" id="n1"><div class="ic">📱</div><b>GitHub Pages</b><br><small>index.html<br>style.css · app.js</small></div>
+ <div class="pipe" id="p1"><div class="pk"></div></div>
+ <div class="box node" id="n2"><div class="ic">⚙️</div><b>Apps Script</b><br><small>Code.gs<br>(Web App API)</small></div>
+ <div class="pipe" id="p2"><div class="pk"></div></div>
+ <div class="box node" id="n3"><div class="ic">📊</div><b>Google Sheet</b><br><small>Config · Tokens · Logs</small></div>
+</div><div class="hint2 reveal" data-s="2">app.js mein sirf ek <b>API_URL</b> constant</div>`,
+lines:['सबसे पहले समझते हैं कि ऐप कैसे चलता है।','सामने की वेबसाइट गिटहब पेजेस पर रहती है। यह तीन फाइलों से बनी है: इंडेक्स एचटीएमएल, स्टाइल सीएसएस, और ऐप जेएस।','जब कोई टोकन लेता है, तो ऐप जेएस एक ही एपीआई यूआरएल पर रिक्वेस्ट भेजता है।','वहाँ गूगल ऐप्स स्क्रिप्ट, यानी कोड डॉट जीएस, रिक्वेस्ट को जाँचती है, और गूगल शीट में लिखती है।','शीट ही हमारा डेटाबेस है। सब कुछ फ्री।'],
+step(n,r){const g=(id,on)=>{const e=r.querySelector(id);if(e)e.classList.toggle('hi',on);};g('#n1',n===1||n===2);g('#n2',n===3);g('#n3',n===4);
+ const p1=r.querySelector('#p1'),p2=r.querySelector('#p2');if(p1)p1.classList.toggle('go',n>=2);if(p2)p2.classList.toggle('go',n>=3);}},
+
+/* 3 */ {t:'Google Sheet',diag:`<h2 class="stitle reveal" data-s="0">Sheet ke <span>3 Tab</span></h2>
+<div class="row" style="align-items:flex-start">
+<div class="sheet reveal" data-s="1"><h4 style="background:#FF9933;color:#000080">📑 Config</h4><table><tr><th>Key</th><th>Value</th></tr><tr><td>DEALER_ID</td><td>dealer1</td></tr><tr><td>DEALER_PASS</td><td>••••••</td></tr><tr><td>STATUS</td><td>OPEN</td></tr><tr><td>PAUSE_REASON</td><td></td></tr><tr><td>CLOSE_TIME</td><td>17:00</td></tr><tr><td>ITEM_Gehu</td><td>YES</td></tr><tr><td>ITEM_Bajra</td><td>NO</td></tr></table></div>
+<div class="sheet reveal" data-s="2"><h4 style="background:#138808">🎫 Tokens</h4><table><tr><th>No</th><th>Last4</th><th>Who</th><th>Status</th></tr><tr><td>1</td><td>4821</td><td>KHUD</td><td>DONE</td></tr><tr><td>2</td><td>0937</td><td>PADOSI</td><td>SERVING</td></tr><tr><td>3</td><td>7710</td><td>KHUD</td><td>WAITING</td></tr><tr><td>4</td><td>2204</td><td>KHUD</td><td>SKIPPED</td></tr></table></div>
+<div class="sheet reveal" data-s="3"><h4 style="background:#000080">🧾 Logs</h4><table><tr><th>Time</th><th>Action</th></tr><tr><td>10:02</td><td>BOOK #3</td></tr><tr><td>10:05</td><td>NEXT #2</td></tr><tr><td>10:09</td><td>SKIP #4</td></tr><tr><td>10:30</td><td>STATUS PAUSED</td></tr></table></div></div>`,
+lines:['अब गूगल शीट देखिए। इसमें तीन टैब बनते हैं, जो सेटअप फंक्शन अपने आप बना देता है।','पहला टैब कॉन्फ़िग। यहाँ डीलर की आईडी और पासवर्ड, डिपो का स्टेटस, और राशन के आइटम रहते हैं।','दूसरा टैब टोकन्स। हर टोकन की एक लाइन: नंबर, आखिरी चार अंक, किसके लिए, और स्टेटस।','तीसरा टैब लॉग्स। यहाँ हर बुकिंग, नेक्स्ट, स्किप और स्टेटस बदलाव का रिकॉर्ड रहता है, ताकि बाद में सबूत मिल सके।']},
+
+/* 4 */ {t:'Dealer Panel',phones:['dealer','user'],
+setup(){srvReset('base');U({cmd:'reset'});D({cmd:'reset'});},
+lines:['अब डीलर पैनल। यह पेज के अंत में डीलर लॉगिन लिंक, या एड्रेस के आगे हैश डीलर लगाने से खुलता है।','आईडी और पासवर्ड कॉन्फ़िग शीट से मिलाए जाते हैं। गलत पासवर्ड पर जवाब थोड़ा धीमा आता है, ताकि कोई अंदाज़े न लगा सके।','बीच में बड़ा हरा नेक्स्ट टोकन बटन है। दबाते ही मौजूदा टोकन पूरा होता है, और अगला टोकन सर्विंग हो जाता है।','इसके नीचे स्किप, स्टेटस और कारण के कंट्रोल हैं। डिपो खुलने और बंद होने का समय भी यहीं से सेट होता है, और उस समय पर डिपो अपने आप खुलता और बंद होता है। फिर आइटम, और आगे की कतार की पूरी लिस्ट।'],
+step(n){
+ if(n===1){typ('dealer','#dId','dealer1',300,100);typ('dealer','#dPass','demo123',1700,100);tap('dealer','#dLoginForm button',3200);}
+ if(n===2){tap('dealer','#nextBtn',1800);tap('dealer','#nextBtn',6500);}
+ if(n===3){scr('dealer','#skipBtn',200,'center');scr('dealer','#reasonInput',3000,'center');scr('dealer','#openTimeInput',5500,'center');tap('dealer','#saveTimesBtn',8000);scr('dealer','#dItems',11000,'center');scr('dealer','#dQueue',13500,'start');}}},
+
+/* 5 */ {t:'Depot Status',phones:['user','dealer'],
+setup(){srvReset('base');U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});},
+lines:['डिपो स्टेटस मास्टर स्विच। यह सबसे ऊपर सबको दिखता है।','ओपन का मतलब डिपो खुला है, और लोग टोकन ले सकते हैं।','पॉज़ करने पर डीलर को कारण लिखना ज़रूरी है, जैसे लाइट चली गई। यह कारण सबको साफ़ दिखता है।','पॉज़ के दौरान नई बुकिंग का बटन बंद हो जाता है, जब तक डिपो फिर से चालू न हो।','और क्लोज़्ड होने पर लिखा आता है: आज डिपो बंद है।'],
+step(n){
+ if(n===0){scr('dealer','#stOpen',500,'center');}
+ if(n===1){scr('user','#bookCard',300,'center');}
+ if(n===2){U({cmd:'top'});tap('dealer','#stPaused',400);tap('dealer','.chip',3400);tap('dealer','#stPaused',5200);}
+ if(n===3){scr('user','#bookCard',500,'center');}
+ if(n===4){U({cmd:'top'});tap('dealer','#stClosed',600);}}},
+
+/* 6 */ {t:'Ration Items',phones:['user','dealer'],
+setup(){srvReset('base');U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});},
+lines:['अब राशन के आइटम। गेहूँ, चावल, चीनी, बाजरा, सरसों का तेल, और डीलर चाहे तो नया आइटम जोड़ सकता है।','हरा निशान मतलब आज मौजूद है। कटा हुआ मतलब आज नहीं है।','डीलर एक बटन दबाकर किसी भी आइटम को चालू या बंद कर सकता है, और लोगों को घर बैठे पता चल जाता है कि आज क्या मिलेगा।'],
+step(n){
+ if(n===0){scr('dealer','#dItems',400,'center');scr('user','#itemsList',400,'center');}
+ if(n===2){tap('dealer','[data-act="toggleItem"][data-name="Bajra"]',600);tap('dealer','[data-act="toggleItem"][data-name="Sarso Tel"]',3200);typ('dealer','#itemName','Dal',5600,160);tap('dealer','#addItemBtn',7000);}}},
+
+/* 7 */ {t:'Token Booking',phones:['user'],
+setup(){srvReset('base');U({cmd:'reset'});D({cmd:'reset'});},
+lines:['अब टोकन बुकिंग। नाम ऑप्शनल है, चाहे तो खाली छोड़ो।','खुद के लिए, या पड़ोसी या बुज़ुर्ग के लिए, यह चुनो। इससे आप अपने फोन से किसी और का भी टोकन ले सकते हैं।','राशन कार्ड या आधार के आखिरी चार अंक डालो। सिर्फ़ चार नंबर, पूरा नंबर नहीं, इसलिए प्राइवेसी सुरक्षित रहती है।','फिर चुनो कि कितने मिनट पहले अलर्ट चाहिए। पाँच, दस, पंद्रह, बीस या तीस मिनट। यह आने-जाने का समय है।','टोकन बन गया! और यह आपके फोन में सेव रहता है, पेज बंद करके दोबारा खोलो तब भी।','अगर उन्हीं चार अंकों का टोकन उसी दिन पहले से चालू है, तो दूसरा टोकन नहीं बनेगा। एक आदमी, एक टोकन।'],
+step(n){
+ if(n===0){scr('user','#bookCard',200,'start');typ('user','#nameInput','Ramesh',1200,170);}
+ if(n===1){tap('user','input[name="who"][value="PADOSI"]+span',300);tap('user','input[name="who"][value="KHUD"]+span',4200);typ('user','#nameInput','Ramesh',5200,120);}
+ if(n===2){typ('user','#last4Input','4821',500,450);}
+ if(n===3){[['5',300],['10',1100],['15',1900],['20',2700],['30',3500],['10',4400]].forEach(([v,ms])=>at(ms,()=>U({cmd:'set',sel:'#bufferSelect',value:v})));}
+ if(n===4){tap('user','#bookBtn',400);scr('user','#myTokens',3200,'start');}
+ if(n===5){scr('user','#bookCard',200,'start');tap('user','#bookBtn',1600);}}},
+
+/* 8 */ {t:'Live Status & POLL_MS',phones:['user','dealer'],diag:`<h2 class="stitle reveal" data-s="0">Live <span>Status</span></h2>
+<div class="reveal" data-s="1" style="text-align:center"><div style="position:relative;width:130px;height:130px;margin:auto"><svg viewBox="0 0 120 120" width="130" height="130"><circle cx="60" cy="60" r="52" fill="none" stroke="#2b3490" stroke-width="10"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="#FF9933" stroke-width="10" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" transform="rotate(-90 60 60)"/></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.7rem" id="ringT">15s</div></div><div class="hint2" style="margin-top:6px">POLL_MS = <b>15000</b></div></div>
+<div class="box reveal" data-s="2" style="font-size:.85rem">⚡ chhota = jaldi update, par Google ki free limit jaldi<br>🐢 bada = server par load kam</div>`,
+setup(){srvReset('userWaiting');U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});
+ U({cmd:'addToken',token:{id:USER_ID,no:7,name:'Ramesh',last4:'4821',who:'KHUD',buffer:5,session:1}});},
+lines:['अब लाइव स्टेटस। पेज हर पंद्रह सेकंड में खुद सर्वर से पूछता है कि अभी कौन सा टोकन चल रहा है।','इस समय को पोल एमएस कहते हैं। ऐप जेएस में पंद्रह हज़ार मिलीसेकंड लिखा है।','छोटा रखोगे तो अपडेट जल्दी आएगा, पर गूगल की फ्री लिमिट जल्दी भरेगी। बड़ा रखोगे तो सर्वर पर लोड कम रहेगा।','आपके टोकन के कार्ड पर दिखता है कि आपसे पहले कितने लोग हैं, और लगभग कितना इंतज़ार बाकी है।'],
+step(n,r){
+ if(n===0){U({cmd:'top'});}
+ if(n===1){const ring=r.querySelector('#ring');if(ring){let s=15;const iv=setInterval(()=>{s--;if(s<0)s=15;const t=r.querySelector('#ringT');if(t)t.textContent=s+'s';ring.style.transition='stroke-dashoffset 1s linear';ring.style.strokeDashoffset=String(327*(s/15));},1000);timers.push(iv);}}
+ if(n===3){scr('user','#myTokens',300,'center');tap('dealer','#nextBtn',3000);}}},
+
+/* 9 */ {t:'Rolling ETA',diag:`<h2 class="stitle reveal" data-s="0">Rolling Average <span>ETA</span></h2>
+<div class="hint2 reveal" data-s="1">Do "NEXT" ke beech ka gap (minute mein)</div>
+<div class="bars reveal" data-s="1" id="bars">
+ <div class="bar" data-h="4"><b>4</b></div><div class="bar" data-h="5"><b>5</b></div><div class="bar" data-h="4"><b>4</b></div>
+ <div class="bar ign" data-h="40"><b>40 ❌</b></div><div class="bar" data-h="3"><b>3</b></div><div class="bar" data-h="4"><b>4</b></div>
+ <div class="avgline" id="avgL"><em>avg ≈ 4 min</em></div></div>
+<div class="box reveal" data-s="2" style="border-color:#d90429">⚡ 15 min se bada gap (light gayi / break) = <b>ignore</b></div>
+<div class="box reveal" data-s="4" style="border-color:#138808;font-size:1.05rem">3 log aage × 4 min = <b style="color:var(--saf)">~12 min intezaar</b></div>`,
+lines:['अब स्मार्ट इंतज़ार समय, यानी रोलिंग एवरेज।','हर बार डीलर नेक्स्ट टोकन दबाता है, तो सर्वर समय नोट करता है। दो नेक्स्ट के बीच का फ़र्क, एक टोकन का सर्विस टाइम है।','लेकिन अगर लाइट गई या चाय का ब्रेक हुआ, और गैप पंद्रह मिनट से ज़्यादा हुआ, तो उसे गिना ही नहीं जाता। वरना अंदाज़ा बिगड़ जाएगा।','बाकी पिछले दस गैप का औसत निकलता है। यहाँ लगभग चार मिनट प्रति टोकन।','फिर इंतज़ार, आपसे पहले के लोग गुणा औसत समय। तीन लोग गुणा चार मिनट, यानी लगभग बारह मिनट।'],
+step(n,r){const bs=r.querySelectorAll('.bar');if(!bs.length)return;
+ bs.forEach((b,i)=>{const h=+b.dataset.h;if(n>=1)at(i*250,()=>{b.style.height=(h>10?150:h*24)+'px';});else b.style.height='0';});
+ const ig=r.querySelector('.bar.ign');if(ig)ig.classList.toggle('cut',n>=2);
+ const a=r.querySelector('#avgL');if(a)a.classList.toggle('on',n>=3);}},
+
+/* 10 */ {t:'Custom Alert',phones:['user','dealer'],
+setup(){srvReset('userWaiting');allowChime=false;U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});
+ U({cmd:'addToken',token:{id:USER_ID,no:7,name:'Ramesh',last4:'4821',who:'KHUD',buffer:10,session:1}});},
+lines:['अब कस्टम अलर्ट। जब इंतज़ार का समय आपके चुने बफर से कम या बराबर हो जाए, तब चार चीज़ें एक साथ चलती हैं।','एक, स्क्रीन पर चमकता हुआ लाल पीला बैनर।','दो, वेब ऑडियो से बना चाइम। कोई साउंड फाइल नहीं, सीधे कोड से बनी घंटी।','तीन, फोन में वाइब्रेशन।','चार, ब्राउज़र नोटिफिकेशन।','नीचे टेस्ट साउंड बटन है, ताकि टोकन लेने से पहले ही चेक कर लो कि आवाज़ आ रही है।'],
+step(n){
+ if(n===0){scr('user','#myTokens',300,'center');}
+ if(n===1){tap('dealer','#nextBtn',700);}
+ if(n===2){at(300,()=>{chime();});at(3200,()=>{chime();});const w=$('wave_user');w.classList.remove('on');void w.offsetWidth;w.classList.add('on');}
+ if(n===3){const p=$('pw_user');p.classList.add('shake');try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}at(1800,()=>p.classList.remove('shake'));}
+ if(n===4){showNotif('user','🔔 Ration Depot','Token #7 — ab depot ke liye nikal jao',true);at(5000,()=>showNotif('user','','',false));}
+ if(n===5){allowChime=true;tap('user','#alertDismiss',300);tap('user','#testAlertBtn',2200);}}},
+
+/* 11 */ {t:'Skip & Wapas',phones:['dealer','user'],
+setup(){srvReset('userServing');allowChime=false;U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});
+ U({cmd:'addToken',token:{id:USER_ID,no:4,name:'Ramesh',last4:'4821',who:'KHUD',buffer:5,session:1}});},
+lines:['अगर बुलाया गया आदमी काउंटर पर नहीं है, तो डीलर स्किप दबाता है।','स्किप का मतलब टोकन खत्म नहीं हुआ। वह स्किप्ड लिस्ट में चला जाता है, और डीलर आगे बढ़ जाता है।','वह आदमी बाद में आए, तो डीलर वापस बुलाओ दबाता है, या वह अपने फोन पर मैं आ गया दबाता है।','टोकन नंबर वही रहता है। इसलिए अगर नंबर अभी चल रहे नंबर से छोटा है, तो वह कतार में सबसे पहले आता है।'],
+step(n){
+ if(n===0){tap('dealer','#skipBtn',1500);}
+ if(n===1){scr('dealer','#dSkipList',300,'center');tap('user','#alertDismiss',1800);scr('user','#myTokens',3000,'center');tap('dealer','#nextBtn',5500);}
+ if(n===2){tap('user','[data-act="return"]',1500);}
+ if(n===3){scr('dealer','#dQueue',300,'start');tap('dealer','#nextBtn',3800);}}},
+
+/* 12 */ {t:'Auto Carryover',phones:['user','dealer'],diag:`<h2 class="stitle reveal" data-s="0">Carryover = <span>Automatic</span></h2>
+<div class="row"><div class="reveal" data-s="1" style="text-align:center"><div class="clock"><i class="hm" id="hm"></i><i class="mm" id="mm"></i></div><div class="hint2" style="margin-top:6px">CLOSE_TIME = 17:00</div></div>
+<div class="reveal" data-s="1" style="text-align:center"><div class="shutter" id="shut"><span>🏪</span></div><div class="hint2" style="margin-top:6px">Depot CLOSED</div></div></div>
+<div class="box reveal" data-s="3">⏲️ Time trigger: har <b>5 min</b> check — free</div>
+<div class="box reveal" data-s="4" style="border-color:#138808">Galti se band? OPEN karo → tokens wapas ↩️</div>`,
+setup(){srvReset('userWaiting');allowChime=false;U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});
+ U({cmd:'addToken',token:{id:USER_ID,no:7,name:'Ramesh',last4:'4821',who:'KHUD',buffer:5,session:1}});},
+lines:['अब कैरीओवर, जो पूरी तरह ऑटोमैटिक है।','अगर डिपो किसी कारण से बंद हो जाए, या कॉन्फ़िग में लिखा क्लोज़ टाइम आ जाए, जैसे शाम पाँच बजे,','तो बचे हुए सारे टोकन अपने आप कैरीओवर बन जाते हैं।','एक टाइम ट्रिगर हर पाँच मिनट में चेक करता है। यह भी बिल्कुल फ्री है।','और अगर गलती से बंद कर दिया और वापस खोला, तो टोकन वापस कतार में आ जाते हैं।'],
+step(n,r){
+ if(n===0){scr('user','#myTokens',300,'center');}
+ if(n===1){at(300,()=>{const h=r.querySelector('#hm'),m=r.querySelector('#mm');if(h){h.style.transform='rotate(510deg)';m.style.transform='rotate(720deg)';}});
+   at(1800,()=>{const s=r.querySelector('#shut');if(s)s.classList.add('shut');});
+   at(2600,()=>{autoClose();broadcast();});}
+ if(n===2){scr('user','#myTokens',200,'center');scr('dealer','#dCarry',200,'center');}
+ if(n===4){tap('dealer','#stOpen',700);}}},
+
+/* 13 */ {t:'New Day Reset',phones:['dealer','user'],
+setup(){srvReset('newday');allowChime=false;U({cmd:'reset'});D({cmd:'reset'});D({cmd:'quickLogin'});
+ U({cmd:'addToken',token:{id:USER_ID,no:8,name:'Ramesh',last4:'4821',who:'KHUD',buffer:5,session:1}});},
+lines:['अगली सुबह डीलर न्यू डे रीसेट दबाता है।','नया सेशन शुरू होता है, और कैरीओवर वाले टोकन सबसे आगे, नंबर एक, दो, तीन से लग जाते हैं, तारे के निशान के साथ।','उनके बाद आने वाले नए लोगों के टोकन शुरू होते हैं।','और लोगों के फोन में उनका नया नंबर अपने आप अपडेट हो जाता है।'],
+step(n){
+ if(n===0){scr('dealer','#newDayBtn',300,'center');tap('dealer','#newDayBtn',2800);}
+ if(n===1){scr('dealer','#dQueue',300,'start');scr('user','#myTokens',300,'center');}
+ if(n===2){tap('dealer','#stOpen',300);typ('user','#last4Input','5599',2600,300);tap('user','#bookBtn',4600);}
+ if(n===3){scr('user','#myTokens',300,'start');}}},
+
+/* 14 */ {t:'Safety',diag:`<h2 class="stitle reveal" data-s="0">Suraksha &amp; <span>Bharosa</span></h2>
+<div class="row">
+<div class="box reveal" data-s="1" style="min-width:210px"><div class="lock">🔒</div><b>LockService</b><div class="mini" style="margin-top:6px">👤A ➜ ⏳ ➜ #7<br>👤B ➜ ⏳ ➜ #8<br><small>ek-ek karke, no duplicate number</small></div></div>
+<div class="box reveal" data-s="2" style="min-width:210px"><div class="lock" style="animation-delay:.4s">🛡️</div><b>Server-side password</b><div class="mini" style="margin-top:6px">Text clean hota hai<br>(=,+,&lt;,&gt; hataye)</div></div>
+<div class="box reveal" data-s="3" style="min-width:210px"><div class="lock" style="animation-delay:.8s">🔑</div><b>Random Token ID</b><div class="mini" style="margin-top:6px">Doosre ka token<br>nahi dikhega</div></div></div>`,
+lines:['अब सुरक्षा और भरोसा।','लॉक सर्विस। मान लो दो लोग एक ही सेकंड में बुकिंग करें, तो सर्वर उन्हें एक एक करके लेता है, इसलिए दो लोगों को एक ही नंबर कभी नहीं मिलेगा।','डीलर पासवर्ड सिर्फ़ सर्वर पर जाँचा जाता है, और शीट में डाले गए टेक्स्ट को साफ़ किया जाता है।','और टोकन आईडी रैंडम होती है, इसलिए कोई दूसरे का टोकन नहीं देख सकता।']},
+
+/* 15 */ {t:'Setup',diag:`<h2 class="stitle reveal" data-s="0">Setup — sirf <span>10 minute</span></h2>
+<div class="stepck" data-s="1"><div class="tick"></div>1. Nayi Google Sheet + Code.gs paste</div>
+<div class="stepck" data-s="2"><div class="tick"></div>2. setup() ek baar Run (sheets + trigger)</div>
+<div class="stepck" data-s="3"><div class="tick"></div>3. Deploy → Web app → Anyone → URL copy</div>
+<div class="stepck" data-s="4"><div class="tick"></div>4. URL ko app.js ke API_URL mein daalo</div>
+<div class="stepck" data-s="5"><div class="tick"></div>5. Files GitHub Pages par upload 🎉</div>`,
+lines:['अब सेटअप, सिर्फ़ दस मिनट का काम।','एक, नई गूगल शीट बनाओ, और कोड डॉट जीएस वहाँ पेस्ट करो।','दो, सेटअप फंक्शन एक बार चलाओ। शीट और ट्रिगर अपने आप बन जाएँगे।','तीन, डिप्लॉय करके वेब ऐप का यूआरएल कॉपी करो, एक्सेस एनीवन रखना।','चार, उस यूआरएल को ऐप जेएस के एपीआई यूआरएल में लगाओ।','पाँच, चारों फाइलें गिटहब पेजेस पर डालो। बस, ऐप तैयार!'],
+step(n,r){r.querySelectorAll('.stepck').forEach((e)=>e.classList.toggle('on',+e.dataset.s<=n));if(n===5)confetti();}},
+
+/* 16 */ {t:'Limits + Jai Hind',diag:`<h2 class="stitle reveal" data-s="0">Ek <span>Imaandaar</span> Baat</h2>
+<div class="row">
+<div class="box reveal" data-s="1" style="max-width:240px">📡 Free mein server-push nahi<br><small>Alert tab bajega jab page khula ho</small></div>
+<div class="box reveal" data-s="2" style="max-width:240px">🍎 iPhone par notification:<br><small>Add to Home Screen</small></div>
+<div class="box reveal" data-s="3" style="max-width:240px">⏱️ ETA sirf andaaza hai<br><small>pakka time nahi</small></div></div>
+<div class="jai reveal" data-s="4">जय हिंद 🇮🇳</div>
+<div class="reveal" data-s="4" style="text-align:center;font-weight:700">Serving by Vikas, S/o Kamlesh Kumar to Nation</div>`,
+lines:['अब ईमानदारी से कुछ सीमाएँ। फ्री सिस्टम में सर्वर से पुश नोटिफिकेशन नहीं आता।','इसलिए अलर्ट तभी बजेगा जब ग्राहक का पेज फोन में खुला हो। स्क्रीन ऑन रखने की कोशिश ऐप करता है।','आईफोन पर नोटिफिकेशन के लिए होम स्क्रीन पर ऐड करना पड़ता है।','यह तो बस अंदाज़ा है, पक्का समय नहीं। पर छोटे डिपो के लिए बिल्कुल काफी है।','सेवा में, विकास, सुपुत्र कमलेश कुमार। जय हिंद!'],
+step(n){if(n===4)confetti();}}
+];
+
+/* ============================================================
+   ENGINE  (TTS)
+   ============================================================ */
+const hasTTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+let si=0,li=0,playing=false,tok=0,rate=1,voice=null,muted=false,watch=null,voices=[];
+function lsG(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsS(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+const isHi=(v)=>v&&/^hi/i.test((v.lang||'').replace('_','-'));
+function rank(v){const l=(v.lang||'').toLowerCase().replace('_','-');let s=0;if(l==='hi-in')s+=100;else if(l.startsWith('hi'))s+=90;else if(l==='en-in')s+=30;
+  if(/natural|neural|online/i.test(v.name))s+=14;if(/google/i.test(v.name))s+=10;if(/swara|madhur|kalpana|hemant|lekha/i.test(v.name))s+=6;return s;}
+function pickVoice(){
+  if(!hasTTS)return;const vs=speechSynthesis.getVoices();if(!vs.length)return;
+  voices=vs.slice().sort((a,b)=>rank(b)-rank(a));
+  const saved=lsG('tour_voice');voice=voices.find((v)=>v.name===saved)||voices.find(isHi)||null;
+  const sel=$('voiceSel');sel.innerHTML='<option value="">Auto (Hindi, system chunega)</option>'+voices.map((v)=>'<option value="'+v.name.replace(/"/g,'&quot;')+'"'+(v===voice?' selected':'')+'>'+v.name+' ('+v.lang+')</option>').join('');
+  const b=$('voiceBadge');
+  if(isHi(voice)){b.textContent='🔊 Hindi awaaz ✓';b.className='ok';$('startNote').textContent='Awaaz: '+voice.name;}
+  else{b.textContent='⚠️ Hindi awaaz? (tap)';b.className='bad';$('startNote').textContent='Hindi voice list mein nahi dikhi, phir bhi tour awaaz try karega. Awaaz na aaye to upar “awaaz” button dabao ya Settings → Text-to-speech mein Hindi voice install karo.';}
+}
+if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;setTimeout(pickVoice,700);setTimeout(pickVoice,2000);}
+else{$('voiceBadge').textContent='⚠️ TTS support nahi';$('voiceBadge').className='bad';}
+$('voiceBadge').onclick=()=>$('voicePanel').classList.toggle('open');
+$('voiceSel').onchange=(e)=>{voice=voices.find((v)=>v.name===e.target.value)||null;lsS('tour_voice',voice?voice.name:'');pickVoice();};
+$('voiceTest').onclick=()=>{if(!hasTTS)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('नमस्ते! यह राशन डिपो ऐप की आवाज़ का टेस्ट है। जय हिंद!');if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='hi-IN';u.rate=.95;speechSynthesis.speak(u);}catch(e){}};
+
+function buildDots(){const d=$('dots');d.innerHTML='';SCENES.forEach((s,i)=>{const b=document.createElement('button');b.title=(i+1)+'. '+s.t;b.setAttribute('aria-label',s.t);b.onclick=()=>goScene(i);d.appendChild(b);});}
+function updateUI(){
+  [...$('dots').children].forEach((b,i)=>{b.className=i<si?'done':i===si?'cur':'';});
+  const tot=SCENES.reduce((a,s)=>a+s.lines.length,0);let done=0;for(let i=0;i<si;i++)done+=SCENES[i].lines.length;done+=li;
+  $('progBar').style.width=Math.min(100,(done/tot)*100)+'%';
+  $('bPlay').textContent=playing?'⏸ Pause':'▶ Play';
+}
+function layout(){
+  const sc=SCENES[si];const area=$('sceneArea');
+  const hasPh=!!sc.phones;
+  const showDiag=!!sc.diag&&!(hasPh&&narrow());
+  area.style.display=showDiag?'flex':'none';
+  $('stage').classList.toggle('solo',!hasPh);
+  const keys=hasPh?(narrow()?[sc.phones[0]]:sc.phones):[];
+  ['user','dealer'].forEach((k)=>{const e=$('pw_'+k);e.style.display='flex';e.classList.toggle('off',keys.indexOf(k)<0);});
+  $('phones').style.order=sc.phones&&sc.phones[0]==='dealer'?1:0;
+  // phones order: user left, dealer right (ya scene ke order se)
+  if(hasPh&&keys.length===2){const first=$('pw_'+keys[0]),second=$('pw_'+keys[1]);first.style.order=0;second.style.order=1;}
+  $('phones').style.display=hasPh?'flex':'none';
+  area.style.order=0;if(hasPh)$('phones').style.order=1;
+  fitPhones();
+}
+function applyStep(n){
+  const r=$('sceneArea');
+  r.querySelectorAll('[data-s]').forEach((e)=>e.classList.toggle('on',+e.dataset.s<=n));
+  const sc=SCENES[si];if(sc.step)sc.step(n,r);
+}
+function stopSpeech(){tok++;clearTimeout(watch);if(hasTTS)try{speechSynthesis.cancel();}catch(e){}}
+function goScene(i,keep){
+  stopSpeech();clearTimers();
+  ['user','dealer'].forEach((k)=>{showNotif(k,'','',false);$('pw_'+k).classList.remove('shake');});
+  si=Math.max(0,Math.min(SCENES.length-1,i));li=0;
+  const sc=SCENES[si];const area=$('sceneArea');
+  area.style.animation='none';void area.offsetWidth;area.style.animation='';
+  area.innerHTML=sc.diag||'';
+  layout();
+  if(sc.init)sc.init(area);
+  if(sc.setup)sc.setup();
+  applyStep(-1);
+  if(keep===undefined)keep=playing;
+  playing=keep;updateUI();
+  if(playing)at(700,speakLine);else showCaption();
+}
+function showCaption(){$('caption').innerHTML='<span>'+(SCENES[si].lines[li]||'')+'</span>';}
+function nextLine(){
+  const sc=SCENES[si];
+  if(li<sc.lines.length-1){li++;speakLine();}
+  else if(si<SCENES.length-1){const nx=si+1;stopSpeech();at(900,()=>goScene(nx,true));}
+  else{playing=false;stopSpeech();updateUI();$('caption').innerHTML='<span>🎉 Tour poora hua! Dobara dekhne ke liye ⏮ dabao.</span>';}
+}
+function speakLine(){
+  if(!playing)return;
+  const my=++tok;clearTimeout(watch);
+  const text=SCENES[si].lines[li];
+  applyStep(li);showCaption();updateUI();
+  const est=Math.max(2400,text.length*95)/rate;
+  const phoneHold=0;
+  const goNext=()=>{if(my!==tok)return;clearTimeout(watch);setTimeout(()=>{if(my===tok)nextLine();},400+phoneHold);};
+  if(muted||!hasTTS){watch=setTimeout(goNext,est+SCENE_PAD(si,li)+600);return;}
+  try{speechSynthesis.cancel();}catch(e){}
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=voice?voice.lang:'hi-IN';if(voice)u.voice=voice;u.rate=Math.min(1.6,rate*0.93);u.pitch=1;u.volume=1;
+  const started=Date.now();
+  const fin=()=>{if(my!==tok)return;const el=Date.now()-started;const need=SCENE_PAD(si,li)+est*0.4; // animation poori hone tak ruko
+    if(el<need)watch=setTimeout(goNext,need-el);else goNext();};
+  u.onend=fin;u.onerror=fin;
+  watch=setTimeout(()=>{if(my===tok){try{speechSynthesis.cancel();}catch(e){}goNext();}},est*2.6+SCENE_PAD(si,li)+4000);
+  setTimeout(()=>{if(my===tok){try{speechSynthesis.speak(u);}catch(e){fin();}}},60);
+}
+// har line ke baad kitna extra time lagta hai demo animation ko (ms)
+function SCENE_PAD(s,l){const extra={3:{3:2000},9:{1:2500},12:{0:1500,2:2500}};return ((extra[s]||{})[l]||0);}
+
+function play(){playing=true;unlock();updateUI();speakLine();}
+function pause(){playing=false;stopSpeech();updateUI();}
+$('startBtn').onclick=()=>{unlock();$('startOverlay').classList.add('gone');buildDots();goScene(0,true);
+  if(hasTTS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}};
+$('bPlay').onclick=()=>{playing?pause():play();};
+$('bPrevS').onclick=()=>goScene(li>0?si:si-1);
+$('bNextS').onclick=()=>goScene(si+1);
+$('bPrevL').onclick=()=>{if(SCENES[si].phones){goScene(si);return;}stopSpeech();li=Math.max(0,li-1);if(playing)speakLine();else{applyStep(li);showCaption();updateUI();}};
+$('bNextL').onclick=()=>{stopSpeech();const sc=SCENES[si];if(li<sc.lines.length-1){li++;if(playing)speakLine();else{applyStep(li);showCaption();updateUI();}}else if(si<SCENES.length-1)goScene(si+1);};
+$('bRate').onclick=()=>{const o=[0.8,1,1.25,1.5];rate=o[(o.indexOf(rate)+1)%o.length];$('bRate').textContent=rate+'x';$('bRate').classList.toggle('on',rate!==1);if(playing)speakLine();};
+$('bMute').onclick=()=>{muted=!muted;$('bMute').textContent=muted?'🔇':'🔊';$('bMute').classList.toggle('on',muted);if(muted)stopSpeech();if(playing)speakLine();};
+document.addEventListener('keydown',(e)=>{if($('startOverlay').classList.contains('gone')===false)return;if(e.code==='Space'){e.preventDefault();$('bPlay').click();}if(e.code==='ArrowRight')$('bNextL').click();if(e.code==='ArrowLeft')$('bPrevL').click();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause();});
+buildDots();
+/* scene area ko pehle se tayyar rakho (overlay ke peeche) */
+srvReset('base');
+$('phones').style.display='none';
+</script>
+</body>
+</html>

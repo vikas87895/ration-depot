@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF9933">
+<title>Ration Depot Token (Tour Demo)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 🇮🇳 Tiranga header -->
+<header class="flag">
+  <div class="band saffron">🇮🇳 Jai Hind • Seva mein hazir</div>
+  <div class="band white">
+    <span class="chakra" data-chakra></span>
+    <div class="titles">
+      <h1 id="depotName">Ration Depot</h1>
+      <p>Token &amp; Queue — ghar baithe apni baari dekho</p>
+    </div>
+    <span class="chakra" data-chakra></span>
+  </div>
+  <div class="band green"></div>
+</header>
+
+<!-- Flashing alert banner -->
+<div id="alertBanner" class="alert-banner hidden" role="alert" aria-live="assertive">
+  <div id="alertTitle" class="alert-title"></div>
+  <div id="alertMsg" class="alert-msg"></div>
+  <button id="alertDismiss" class="btn" type="button">✔ Theek hai, band karo</button>
+</div>
+
+<!-- ================= USER VIEW ================= -->
+<main id="viewUser">
+
+  <section id="apiWarn" class="card warn hidden">
+    ⚠️ <b>API_URL set nahi hai.</b> app.js ke upar <code>API_URL</code> mein apna Google Apps Script Web App URL daalo.
+  </section>
+  <section id="netWarn" class="card warn hidden"></section>
+
+  <section id="statusCard" class="card status">
+    <div id="statusBadge" class="badge">Load ho raha hai…</div>
+    <div id="statusText" class="status-text"></div>
+    <div id="statusReason" class="reason hidden"></div>
+    <div id="statusTimes" class="times hidden"></div>
+  </section>
+
+  <section class="card">
+    <h2>🛒 Aaj ka Ration</h2>
+    <ul id="itemsList" class="items"></ul>
+  </section>
+
+  <section class="card live">
+    <div class="stat"><span>Abhi chal raha token</span><b id="nowServing">–</b></div>
+    <div class="stat"><span>Intezaar mein</span><b id="waitCount">–</b></div>
+    <div class="stat"><span>Ek token ka time</span><b id="avgTime">–</b></div>
+  </section>
+
+  <section id="myTokens"></section>
+
+  <section id="bookCard" class="card">
+    <h2>🎫 Token Lo</h2>
+    <p id="bookBlock" class="msg err hidden"></p>
+    <form id="bookForm" autocomplete="off" novalidate>
+      <div class="seg" role="radiogroup" aria-label="Kiske liye token">
+        <label><input type="radio" name="who" value="KHUD" checked><span>👤 Khud ke liye</span></label>
+        <label><input type="radio" name="who" value="PADOSI"><span>🧓 Padosi / Bujurg ke liye</span></label>
+      </div>
+
+      <label class="field">
+        <span id="nameLabel">Aapka naam (optional)</span>
+        <input id="nameInput" type="text" maxlength="30" placeholder="Jaise: Ramesh">
+      </label>
+
+      <label class="field">
+        <span id="last4Label">Ration Card / Aadhaar ke aakhri 4 ank *</span>
+        <input id="last4Input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" required>
+      </label>
+
+      <label class="field">
+        <span>Kitne minute pehle alert chahiye? (aane-jaane ka time)</span>
+        <select id="bufferSelect">
+          <option value="5">5 minute</option>
+          <option value="10" selected>10 minute</option>
+          <option value="15">15 minute</option>
+          <option value="20">20 minute</option>
+          <option value="30">30 minute</option>
+        </select>
+      </label>
+
+      <p id="formMsg" class="msg hidden"></p>
+      <button id="bookBtn" class="btn primary big" type="submit">🎫 Token Lelo</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <button id="testAlertBtn" class="btn ghost" type="button">🔔 Test Sound / Alert</button>
+    <p class="hint">Token lene ke baad is page ko khula rakho (screen on). Awaaz, vibration aur notification isi page se aate hain. Ek baar “Test” dabakar check kar lo.</p>
+  </section>
+</main>
+
+<!-- ================= DEALER VIEW ================= -->
+<main id="viewDealer" class="hidden">
+
+  <section id="dLoginCard" class="card">
+    <h2>🔐 Dealer Login</h2>
+    <form id="dLoginForm" autocomplete="off">
+      <label class="field"><span>Dealer ID</span><input id="dId" type="text" autocapitalize="off" autocomplete="username"></label>
+      <label class="field"><span>Password</span><input id="dPass" type="password" autocomplete="current-password"></label>
+      <p id="dLoginMsg" class="msg err hidden"></p>
+      <button class="btn primary big" type="submit">Login</button>
+    </form>
+  </section>
+
+  <section id="dPanel" class="hidden">
+    <div class="card dstat">
+      <div class="sess" id="dSessionInfo"></div>
+      <div class="grid3">
+        <div><span>Abhi</span><b id="dServing">–</b></div>
+        <div><span>Intezaar</span><b id="dWaiting">–</b></div>
+        <div><span>Avg/token</span><b id="dAvg">–</b></div>
+        <div><span>Ho gaye</span><b id="dDone">–</b></div>
+        <div><span>Skip</span><b id="dSkipped">–</b></div>
+        <div><span>Carryover</span><b id="dCarry">–</b></div>
+      </div>
+    </div>
+
+    <button id="nextBtn" class="next-btn" type="button">NEXT TOKEN ➜<small id="nextHint"></small></button>
+
+    <button id="skipBtn" class="btn warnbtn wide" type="button">⏭ Skip (abhi wala token)</button>
+
+    <section class="card">
+      <h2>⏭ Skipped — wapas bulao</h2>
+      <p class="hint">Jab koi aaye to “Wapas bulao” dabao (ya woh khud “Main aa gaya” dabayega). Token number wahi rehta hai, isliye number chhota ho to woh queue mein sabse pehle aata hai.</p>
+      <div id="dSkipList"></div>
+    </section>
+
+    <section class="card">
+      <h2>🚦 Depot Status</h2>
+      <div class="row3">
+        <button id="stOpen" class="btn st open" type="button" data-status="OPEN">🟢 OPEN</button>
+        <button id="stPaused" class="btn st paused" type="button" data-status="PAUSED">🟠 PAUSE</button>
+        <button id="stClosed" class="btn st closed" type="button" data-status="CLOSED">🔴 CLOSED</button>
+      </div>
+      <label class="field">
+        <span>Karan (PAUSE ke liye zaroori — sabko dikhega)</span>
+        <input id="reasonInput" type="text" maxlength="80" placeholder="Jaise: Light chali gayi">
+      </label>
+      <div class="chips">
+        <button type="button" class="chip" data-reason="Light chali gayi (power cut)">💡 Light chali gayi</button>
+        <button type="button" class="chip" data-reason="Chai / khana break">🍵 Break</button>
+        <button type="button" class="chip" data-reason="Maal utar raha hai">🚚 Maal aa raha hai</button>
+        <button type="button" class="chip" data-reason="Machine / net ki dikkat">📶 Machine/Net</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>⏰ Depot Time (roz apne aap)</h2>
+      <div class="row2">
+        <label class="field"><span>Khulne ka time</span><input id="openTimeInput" type="time"></label>
+        <label class="field"><span>Band hone ka time</span><input id="closeTimeInput" type="time"></label>
+      </div>
+      <button id="saveTimesBtn" class="btn primary big" type="button">💾 Time Save Karo</button>
+      <p class="hint">Is time par depot apne aap <b>OPEN</b> aur <b>CLOSED</b> hoga. Band hote hi bache tokens Carryover ban jate hain, aur khulte hi naya din shuru hota hai. Khali chhodo to auto band. Har 5 minute mein check hota hai, isliye 1-5 minute ka farak ho sakta hai.</p>
+    </section>
+
+    <section class="card">
+      <h2>🛒 Ration Items</h2>
+      <div id="dItems"></div>
+      <div class="additem">
+        <input id="itemName" type="text" maxlength="24" placeholder="Naya item (jaise: Dal)">
+        <button id="addItemBtn" class="btn" type="button">➕ Jodo</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📋 Queue (agle 80)</h2>
+      <div id="dQueue"></div>
+    </section>
+
+    <section class="card danger-zone">
+      <h2>🌅 Naya Din</h2>
+      <p class="hint">Depot CLOSED hote hi (ya CLOSE_TIME par apne aap) bache hue sab tokens Carryover ho jate hain. Naye din ki subah yahan dabao — woh sabse aage <b>Priority Carryover</b> ban jayenge, naye token unke baad.</p>
+      <button id="newDayBtn" class="btn danger" type="button">🌅 New Day Reset</button>
+    </section>
+
+    <button id="dLogout" class="btn ghost" type="button">Logout</button>
+  </section>
+
+  <p class="center"><a href="#" id="backUser">← User page par jao</a></p>
+</main>
+
+<footer class="foot">
+  <div class="band saffron slim"></div><div class="band white slim"></div><div class="band green slim"></div>
+  <p>🇮🇳 Serving by <b>Vikas, S/o Kamlesh Kumar</b> to Nation</p>
+  <p><a id="dealerLink" href="#dealer">🔐 Dealer Login</a></p>
+</footer>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<style>
+.tour-tap{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,153,51,.55);border:3px solid #FF9933;z-index:2000;pointer-events:none;animation:tap .7s ease-out forwards}
+@keyframes tap{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.tour-focus{outline:4px solid #FF9933!important;outline-offset:2px;border-color:#FF9933!important}
+</style>
+<script>
+/* ===== TOUR DEMO SHIM: asli app.js ko parent (tour.html) ke mock server se jodta hai ===== */
+(function(){
+  try{Object.defineProperty(Navigator.prototype,'serviceWorker',{get:function(){return {register:function(){return Promise.reject(new Error('demo'));}};},configurable:true});}catch(e){}
+  try{Object.defineProperty(Navigator.prototype,'wakeLock',{get:function(){return {request:function(){return Promise.reject(new Error('demo'));}};},configurable:true});}catch(e){}
+  window.Notification={permission:'denied',requestPermission:function(){return Promise.resolve('denied');}};
+  try{navigator.vibrate=function(){return true;};}catch(e){}
+  window.confirm=function(){return true;};
+  var pend={},nid=0;
+  window.fetch=function(url,opt){return new Promise(function(res){var id=++nid;pend[id]=res;
+    parent.postMessage({tourApi:1,id:id,method:(opt&&opt.method)||'GET',url:String(url),body:(opt&&opt.body)||null},'*');});};
+  window.addEventListener('message',function(e){var d=e.data||{};
+    if(d.tourApiRes&&pend[d.id]){var r=pend[d.id];delete pend[d.id];r({text:function(){return Promise.resolve(JSON.stringify(d.data));}});}});
+})();
+</script>
+<script src="demo-app.js"></script>
+<script>
+/* ===== TOUR DEMO CONTROLS (app.js ke baad) ===== */
+(function(){
+  window.playChime=function(){parent.postMessage({tourChime:1},'*');};
+  window.startAlarm=function(){parent.postMessage({tourChime:1},'*');};
+  var q=function(s){return document.querySelector(s);};
+  function tap(el){var r=el.getBoundingClientRect(),d=document.createElement('div');d.className='tour-tap';
+    d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+r.height/2)+'px';document.body.appendChild(d);setTimeout(function(){d.remove();},750);}
+  window.addEventListener('message',function(e){
+    var d=e.data||{};if(!d.cmd)return;
+    if(d.sel&&!q(d.sel)&&!d._try){ // element abhi render nahi hua — 4 second tak dobara try
+      var n=0,iv=setInterval(function(){n++;if(q(d.sel)||n>16){clearInterval(iv);if(q(d.sel)){d._try=1;window.dispatchEvent(new MessageEvent('message',{data:d}));}}},250);return;}
+    var el=d.sel?q(d.sel):null;
+    switch(d.cmd){
+      case 'refresh': try{ if(location.hash==='#dealer'){dealerRefresh();} else {refresh();} }catch(x){} break;
+      case 'click': if(!el||!el.offsetParent&&getComputedStyle(el).position!=='fixed')break;
+        el.scrollIntoView({behavior:'smooth',block:'center'});
+        setTimeout(function(){var e1=q(d.sel)||el;tap(e1);setTimeout(function(){var e2=q(d.sel)||e1;e2.click();},260);},450);break;
+      case 'type': if(!el)break; el.scrollIntoView({behavior:'smooth',block:'center'});
+        setTimeout(function(){el.classList.add('tour-focus');var i=0;el.value='';
+          var iv=setInterval(function(){i++;el.value=d.text.slice(0,i);el.dispatchEvent(new Event('input',{bubbles:true}));
+            if(i>=d.text.length){clearInterval(iv);setTimeout(function(){el.classList.remove('tour-focus');},500);}},d.delay||110);},450);break;
+      case 'set': if(!el)break; el.scrollIntoView({behavior:'smooth',block:'center'});
+        el.value=d.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));break;
+      case 'scroll': if(el)el.scrollIntoView({behavior:'smooth',block:d.block||'start'});break;
+      case 'top': window.scrollTo({top:0,behavior:'smooth'});break;
+      case 'reset':
+        try{ myTokens=[];lsSet(LS.tokens,[]);lsSet(LS.alerted,{});serverTokens={};
+          prefs={buffer:10,self:{name:'',last4:''}};
+          stopAlarm();q('#alertBanner').classList.add('hidden');
+          q('#formMsg').className='msg hidden';q('#nameInput').value='';q('#last4Input').value='';q('#bufferSelect').value='10';
+          document.querySelector('input[name="who"][value="KHUD"]').checked=true;applyWhoUi();
+          q('#nameInput').value='';q('#last4Input').value='';
+          q('#toast').classList.add('hidden');
+          renderTokens();
+          if(location.hash==='#dealer'){dCreds=null;dState=null;logoutDealer();$('dId').value='';$('dPass').value='';}
+          window.scrollTo(0,0);
+          if(location.hash!=='#dealer')refresh();
+        }catch(x){} break;
+      case 'addToken': try{myTokens.push(d.token);saveTokens();refresh();}catch(x){} break;
+      case 'setBuffer': try{myTokens.forEach(function(t){t.buffer=d.value;});saveTokens();}catch(x){} break;
+      case 'quickLogin': try{dCreds={id:'dealer1',pass:'demo123'};showDealerPanel();dealerRefresh();}catch(x){} break;
+    }
+  });
+  parent.postMessage({tourReady:1},'*');
+})();
+</script>
+
+</body>
+</html>
